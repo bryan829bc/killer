@@ -1,0 +1,1886 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>狼人殺 Killer</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="狼人殺">
+<meta name="theme-color" content="#121a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root { --bg: #121a33; --bar: #1b2547; --ink: #f4f1ff; --muted: #b9b6d6; --accent: #f2c94c; --wolf: #e0524f; --good: #4cc38a; --card: #222d55; --line: #3a4675; }
+body.day { --bg: #3a2a1c; --bar: #4a3624; --ink: #fff8ec; --muted: #e2cfb3; --card: #5a4330; --line: #7a5f45; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; color: var(--ink); background: var(--bg);
+  font-family: -apple-system, "PingFang HK", "PingFang TC", "Heiti TC", "Noto Sans TC", system-ui, sans-serif;
+  overscroll-behavior: none; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; transition: background .8s;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+body.night { background: radial-gradient(ellipse at 50% -10%, #2c3a6e 0%, #121a33 60%, #0b1022 100%); }
+body.day { background: radial-gradient(ellipse at 50% -10%, #7a5a36 0%, #3a2a1c 65%); }
+body.dark { background: #000; }
+body.dark #top { opacity: .15; }
+.en { color: var(--muted); font-size: .72em; font-weight: normal; margin-left: .35em; }
+.block .en, h1 .en, h2 .en { display: block; margin: 2px 0 0; }
+#top { display: flex; align-items: center; justify-content: space-between; padding: 8px 14px; min-height: 54px; }
+#title { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 600; min-width: 0; }
+#title .logo { font-size: 24px; }
+#phase { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topbtns { display: flex; gap: 8px; }
+button { font: inherit; color: var(--ink); background: #33406e; border: 1px solid #4b5a92; border-radius: 14px; padding: 10px 16px; min-height: 48px; cursor: pointer; }
+body.day button { background: #6a5038; border-color: #8a6c50; }
+button:active { transform: scale(.97); }
+button:disabled { opacity: .35; }
+button.primary, body.day button.primary { background: var(--accent); color: #241a05; border-color: #ffe28a; font-weight: 700; }
+button.danger, body.day button.danger { background: #8e2f2d; border-color: #c24a47; }
+button.icon { width: 48px; padding: 0; font-size: 22px; }
+button small.en { display: block; margin: 1px 0 0; font-size: .7em; }
+button.primary small.en { color: #4b3a10; }
+#main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 18px 24px; display: flex; flex-direction: column; align-items: center; }
+.wrap { width: 100%; max-width: 980px; display: flex; flex-direction: column; gap: 14px; }
+.center { text-align: center; align-items: center; }
+.grow { flex: 1; }
+h1 { font-size: 34px; margin: 10px 0 0; }
+h2 { font-size: 24px; margin: 6px 0 0; }
+p { margin: 0; line-height: 1.5; }
+.lead { font-size: 21px; line-height: 1.45; }
+.muted { color: var(--muted); }
+.panel { background: color-mix(in srgb, var(--card) 85%, transparent); border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: center; }
+.row.spread { justify-content: space-between; }
+.col { display: flex; flex-direction: column; gap: 10px; }
+.big { font-size: 24px; padding: 16px 28px; min-height: 64px; border-radius: 18px; }
+.huge { font-size: 64px; font-weight: 800; letter-spacing: 1px; }
+
+/* seats */
+.seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 10px; width: 100%; }
+.seat { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 92px; padding: 8px 6px; border-radius: 18px; position: relative; }
+.seat b { font-size: 30px; line-height: 1; }
+.seat span { font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seat .tag { position: absolute; top: 5px; right: 8px; font-size: 13px; }
+.seat.sel, body.day .seat.sel { background: var(--accent); color: #241a05; border-color: #fff1b8; box-shadow: 0 0 0 4px #f2c94c55; }
+.seat:disabled { opacity: 1; }
+.seat.dead { opacity: .32; text-decoration: line-through; }
+.seat.off { opacity: .3; }
+.seat .cnt { position: absolute; top: -8px; right: -6px; min-width: 34px; height: 34px; border-radius: 17px; background: var(--wolf); color: #fff; font-weight: 800; font-size: 19px; display: flex; align-items: center; justify-content: center; padding: 0 6px; box-shadow: 0 2px 6px #0008; }
+.seat .minus { position: absolute; bottom: 4px; left: 6px; width: 30px; height: 30px; border-radius: 15px; background: #0005; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+.seat.speaking { box-shadow: 0 0 0 4px var(--accent); }
+
+/* role card */
+.card { width: min(360px, 80vw); aspect-ratio: 3 / 4.1; border-radius: 26px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px;
+  background: repeating-linear-gradient(45deg, #2a3566 0 14px, #243060 14px 28px); border: 3px solid #5a6aa8; box-shadow: 0 10px 30px #0009; touch-action: none; }
+.card .back { font-size: 26px; text-align: center; line-height: 1.5; }
+.card .back .moon { font-size: 80px; display: block; }
+.card .face { display: none; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.card.show { background: radial-gradient(circle at 50% 30%, var(--rc, #445) 0%, #151b33 85%); border-color: var(--accent); }
+.card.show .back { display: none; }
+.card.show .face { display: flex; }
+.face .art { font-size: 110px; line-height: 1.1; filter: drop-shadow(0 6px 10px #0009); }
+.face .rname { font-size: 40px; font-weight: 800; }
+.face .rdesc { font-size: 17px; line-height: 1.45; color: #e9e6ff; }
+.face .mates { font-size: 18px; background: #0006; border-radius: 12px; padding: 6px 10px; }
+
+/* night */
+.moonbig { font-size: 110px; animation: float 4s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-10px); } }
+.dark .moonbig { opacity: .25; }
+.result { font-size: 44px; font-weight: 800; padding: 20px 26px; border-radius: 22px; }
+.result.wolf { background: #6e1f1e; border: 3px solid var(--wolf); }
+.result.good { background: #1d5a3e; border: 3px solid var(--good); }
+.script { font-size: 26px; line-height: 1.45; background: #0006; border-left: 6px solid var(--accent); padding: 12px 16px; border-radius: 10px; text-align: left; }
+.who { font-size: 18px; color: var(--accent); }
+
+/* timer */
+.timer { font-size: 96px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+.timer.low { color: #ff8b6b; }
+.order { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.order span { padding: 4px 10px; border-radius: 10px; background: #0003; font-size: 16px; }
+.order span.now { background: var(--accent); color: #241a05; font-weight: 700; }
+.order span.done { opacity: .4; }
+
+/* setup */
+.stepper { display: flex; align-items: center; gap: 14px; }
+.stepper .num { font-size: 42px; font-weight: 800; min-width: 60px; text-align: center; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg button { flex: 1; min-width: 120px; }
+.seg button.on, body.day .seg button.on { background: var(--accent); color: #241a05; border-color: #fff1b8; font-weight: 700; }
+.seg button.on small.en { color: #4b3a10; }
+.names { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.names label { display: flex; align-items: center; gap: 6px; background: #0003; border-radius: 12px; padding: 4px 8px; font-weight: 700; }
+input[type=text] { font: inherit; font-size: 17px; width: 100%; min-width: 0; padding: 8px; border-radius: 10px; border: 1px solid var(--line); background: #0004; color: var(--ink); -webkit-user-select: text; user-select: text; }
+.roles { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
+.rolebox { display: flex; align-items: center; gap: 8px; background: #0003; border-radius: 14px; padding: 6px 8px; }
+.rolebox .ic { font-size: 30px; }
+.rolebox .nm { flex: 1; font-weight: 700; line-height: 1.15; }
+.rolebox .n { font-size: 24px; font-weight: 800; min-width: 26px; text-align: center; }
+.rolebox button { min-height: 40px; width: 40px; padding: 0; font-size: 22px; border-radius: 12px; }
+.warn { color: #ffb38a; font-weight: 600; }
+details { width: 100%; }
+summary { font-size: 19px; font-weight: 700; padding: 6px 0; cursor: pointer; }
+.rule { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.rule:last-child { border-bottom: 0; }
+.rule .t { flex: 1; line-height: 1.35; }
+.rule .seg button { min-width: 0; padding: 8px 10px; min-height: 42px; font-size: 15px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; background: #0004; border-radius: 10px; padding: 3px 9px; margin: 2px; font-size: 16px; }
+
+/* end */
+.reveal { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; width: 100%; }
+.reveal div { background: #0003; border-radius: 14px; padding: 8px 12px; display: flex; align-items: center; gap: 10px; }
+.reveal .ic { font-size: 32px; }
+.reveal .out { opacity: .55; }
+.banner { font-size: 46px; font-weight: 800; padding: 16px 30px; border-radius: 22px; text-align: center; }
+.banner.wolf { background: #6e1f1e; border: 3px solid var(--wolf); }
+.banner.good { background: #1d5a3e; border: 3px solid var(--good); }
+.log { font-size: 16px; line-height: 1.6; text-align: left; width: 100%; }
+.log li { margin-bottom: 2px; }
+
+/* overlays */
+dialog { border: 1px solid var(--line); border-radius: 22px; background: #1b2547; color: var(--ink); padding: 18px 20px; max-width: min(700px, 94vw); max-height: 88vh; overflow-y: auto; }
+body.day dialog { background: #4a3624; }
+dialog::backdrop { background: #000a; }
+dialog h2 { margin-top: 0; }
+#infoBody { font-size: 17px; line-height: 1.55; }
+#infoBody h3 { margin: 14px 0 4px; font-size: 19px; }
+#infoBody table { border-collapse: collapse; width: 100%; font-size: 15px; }
+#infoBody td, #infoBody th { border-bottom: 1px solid var(--line); padding: 5px 4px; text-align: left; vertical-align: top; }
+#confirmText { font-size: 20px; margin-bottom: 14px; }
+#caption { position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); max-width: 90vw; background: #000b; color: #fff; font-size: 17px; padding: 8px 14px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity .3s; text-align: center; }
+#caption.on { opacity: 1; }
+body.dark #caption { opacity: 0 !important; }
+#toast { position: fixed; left: 50%; top: 70px; transform: translateX(-50%); background: #000d; color: #fff; padding: 10px 18px; border-radius: 14px; font-size: 18px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 10; }
+#toast.on { opacity: 1; }
+.count321 { font-size: 160px; font-weight: 900; color: var(--accent); }
+@media (max-width: 700px) { .huge { font-size: 46px; } .timer { font-size: 72px; } .seats { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } h1 { font-size: 28px; } }
+
+</style>
+</head>
+<body class="night">
+<header id="top">
+  <div id="title"><span class="logo">🌕</span><span id="phase">狼人殺 <small class="en">Killer</small></span></div>
+  <div class="topbtns">
+    <button id="voiceBtn" class="icon" aria-label="Voice">🔊</button>
+    <button id="menuBtn" class="icon" aria-label="Menu">☰</button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="caption" aria-live="polite"></div>
+<div id="toast"></div>
+
+<dialog id="menu">
+  <h2>選單 <small class="en">Menu</small></h2>
+  <div class="col">
+    <button data-m="rules">📖 玩法同角色 <small class="en">How to play</small></button>
+    <button data-m="setups">⚖️ 人數同角色配置 <small class="en">Setups and balance</small></button>
+    <button data-m="record" id="recordBtn">📜 上帝紀錄 <small class="en">Host record</small></button>
+    <div class="seg" id="menuVoice"></div>
+    <button data-m="restart">🔄 同一班人再玩 <small class="en">Restart, same players</small></button>
+    <button data-m="setup">⚙️ 返去設定 <small class="en">Back to setup</small></button>
+    <button data-m="close" class="primary">關閉 <small class="en">Close</small></button>
+  </div>
+</dialog>
+
+<dialog id="info"><div id="infoBody"></div><div class="row"><button id="infoPlay">▶ 聽 <small class="en">Listen</small></button><button id="infoClose" class="primary">關閉 <small class="en">Close</small></button></div></dialog>
+
+<dialog id="confirm"><p id="confirmText"></p><div class="row"><button id="confirmNo">取消 <small class="en">Cancel</small></button><button id="confirmYes" class="primary">確定 <small class="en">OK</small></button></div></dialog>
+
+<script>
+// generated by lines.py - do not edit
+const KL_LINES = {"welcome": ["歡迎嚟到狼人殺。我係今晚嘅主持。", "Welcome to Killer. I'm your host tonight."], "intro": ["大家分做兩邊：狼人同好人。狼人每晚靜靜雞殺一個人；好人日頭一齊討論，投票趕走一個嫌疑最大嘅人。狼人全部出局，好人就贏；狼人殺得晒好人，或者人數追得上好人，狼人就贏。", "There are two sides: the wolves and the good players. Each night the wolves secretly take someone out. Each day everyone talks it over and votes someone out. If every wolf is out, the good side wins. If the wolves take out every good player, or match their numbers, the wolves win."], "rule_wolf": ["狼人：互相認得隊友。每晚一齊揀一個人殺。日頭要扮好人，唔好俾人捉到。", "Wolves know each other. Each night they choose one player to take out. In the day, act like a good player and don't get caught."], "rule_villager": ["村民：冇特別技能。靠留心聽、問問題同投票，幫好人捉狼。", "Villagers have no special power. Listen closely, ask questions and vote to catch the wolves."], "rule_seer": ["預言家：每晚驗一個人，我會話你知佢係好人定狼人。", "The Seer checks one player each night and learns whether they're good or a wolf."], "rule_witch": ["女巫：有一支解藥同一支毒藥，成局各用一次。解藥救返當晚俾狼人殺嘅人，毒藥毒死一個人。", "The Witch has one healing potion and one poison, each used once a game. The potion saves tonight's victim. The poison takes a player out."], "rule_guard": ["守衛：每晚守一個人，佢唔會俾狼人殺。唔可以連續兩晚守同一個人。", "The Guard protects one player each night from the wolves. You can't protect the same player two nights in a row."], "rule_hunter": ["獵人：俾狼人殺或者俾人投票出局嘅時候，可以開槍帶走一個人。俾毒死就開唔到槍。", "The Hunter, when taken out by the wolves or by the vote, may shoot one player. A poisoned Hunter can't shoot."], "rule_day": ["每日天光，我會講琴晚邊個出局。之後大家討論，再一齊投票。票數最多嗰個就出局。", "Each morning I'll say who went out in the night. Then everyone talks, and then you vote. The player with the most votes is out."], "rule_dead": ["出局之後，唔可以再講嘢，亦唔可以打暗號。可以留喺度一齊睇。", "Once you're out, no more talking and no hints. You can stay and watch."], "seat_1": ["1號", "Player 1"], "seat_2": ["2號", "Player 2"], "seat_3": ["3號", "Player 3"], "seat_4": ["4號", "Player 4"], "seat_5": ["5號", "Player 5"], "seat_6": ["6號", "Player 6"], "seat_7": ["7號", "Player 7"], "seat_8": ["8號", "Player 8"], "seat_9": ["9號", "Player 9"], "seat_10": ["10號", "Player 10"], "seat_11": ["11號", "Player 11"], "seat_12": ["12號", "Player 12"], "and": ["同", "and"], "deal_start": ["而家輪流睇身份。唔好俾其他人見到個畫面。", "Now everyone looks at their role in turn. Don't let anyone else see the screen."], "pass_to": ["請將 iPad 交俾", "Please pass the iPad to"], "hold_card": ["撳住張卡就睇到身份，放手就收埋。", "Press and hold the card to see your role. Let go to hide it."], "deal_next": ["睇完就撳下一位，交俾下一個人。", "When you're done, tap Next and pass it on."], "deal_done": ["全部人睇完身份喇。", "Everyone has seen their role."], "place_centre": ["請將 iPad 放喺枱中間，螢幕向上。", "Please put the iPad in the middle of the table, screen up."], "host_ready": ["主持，準備好就撳開始入夜。", "Host, tap Start the night when you're ready."], "ready_night": ["準備好就撳開始入夜。", "Tap Start the night when you're ready."], "night_fall": ["天黑請閉眼。", "Night falls. Everyone, close your eyes."], "night_n": ["又入夜喇，所有人請閉眼。", "Night falls again. Everyone, close your eyes."], "guard_wake": ["守衛請睜眼。", "Guard, open your eyes."], "guard_ask": ["你今晚要守邊個？撳佢個名，或者撳唔守。", "Who will you protect tonight? Tap their name, or tap No one."], "guard_sleep": ["守衛請閉眼。", "Guard, close your eyes."], "wolf_wake_first": ["狼人請睜眼，互相認下隊友。", "Wolves, open your eyes and find your teammates."], "wolf_wake": ["狼人請睜眼。", "Wolves, open your eyes."], "wolf_ask": ["今晚你哋要殺邊個？商量好，撳佢個名。", "Who will you take out tonight? Agree silently, then tap their name."], "wolf_first_nokill": ["今晚係第一晚，唔殺人，認住隊友就得。", "It's the first night. No kill tonight. Just remember your teammates."], "wolf_sleep": ["狼人請閉眼。", "Wolves, close your eyes."], "witch_wake": ["女巫請睜眼。", "Witch, open your eyes."], "witch_ask": ["睇下今晚發生咩事。你要用解藥，定用毒藥，定唔用？", "See what happened tonight. Will you use the potion, the poison, or neither?"], "witch_sleep": ["女巫請閉眼。", "Witch, close your eyes."], "seer_wake": ["預言家請睜眼。", "Seer, open your eyes."], "seer_ask": ["你今晚要驗邊個？撳佢個名。", "Who will you check tonight? Tap their name."], "seer_result": ["睇清楚結果，記住佢。", "Look at the result and remember it."], "seer_sleep": ["預言家請閉眼。", "Seer, close your eyes."], "night_quiet": ["大家保持安靜，唔好郁。", "Everyone stay quiet and still."], "pass_night_intro": ["今晚輪流傳 iPad。每個人都要撳一次，咁就冇人分得出邊個有技能。", "Tonight the iPad goes round. Everyone takes a turn, so nobody can tell who has a power."], "pass_round_two": ["第二輪：再傳一次 iPad，每人撳一下。", "Second round: pass the iPad round once more. Everyone taps once."], "pass_your_turn": ["撳你自己嘅名開始。", "Tap your own name to start."], "pass_done": ["做完就撳完成，交俾下一位。", "When you're done, tap Done and pass it on."], "pass_all_done": ["全部人做完。", "Everyone is done."], "dawn": ["天光喇，大家請睜眼。", "Morning has come. Everyone, open your eyes."], "peaceful": ["琴晚係平安夜，冇人出局。", "Last night was peaceful. Nobody is out."], "died_list": ["琴晚出局嘅係", "Last night, the players out are"], "died_end": ["。", "."], "skill_check": ["出局嘅玩家，請拎起 iPad，私下睇下有冇技能。", "The player who is out, please take the iPad and check privately whether you have a power."], "skill_check_host": ["主持，睇下出局嘅玩家有冇技能。", "Host, check whether the player who is out has a power."], "hunter_shot": ["獵人開槍，帶走咗", "The Hunter fires and takes out"], "skill_none": ["好，繼續遊戲。", "Okay, let's carry on."], "role_was": ["佢嘅身份係", "Their role was"], "name_wolf": ["狼人", "a wolf"], "name_villager": ["村民", "a villager"], "name_seer": ["預言家", "the Seer"], "name_witch": ["女巫", "the Witch"], "name_guard": ["守衛", "the Guard"], "name_hunter": ["獵人", "the Hunter"], "last_words": ["請講遺言。", "please say your last words."], "last_words_end": ["遺言講完。", "Last words are over."], "discuss_free": ["而家開始自由討論。講下你懷疑邊個，點解。", "Free discussion starts now. Say who you suspect, and why."], "discuss_turns": ["而家輪流發言，由呢位開始：", "Now everyone speaks in turn, starting with"], "speak_now": ["請發言。", "your turn to speak."], "next_speaker": ["下一位。", "Next."], "time_60": ["仲有一分鐘。", "One minute left."], "time_30": ["仲有三十秒。", "Thirty seconds left."], "time_10": ["仲有十秒。", "Ten seconds left."], "time_up": ["時間到。", "Time's up."], "pause": ["暫停。", "Paused."], "resume": ["繼續。", "Carry on."], "vote_ready": ["討論完喇，準備投票。", "Discussion is over. Get ready to vote."], "vote_count": ["我數三聲，大家一齊指住你想趕走嘅人。三、二、一，指！", "I'll count to three, then everyone points at who they want out. Three, two, one, point!"], "vote_enter": ["請一個人幫手，喺 iPad 撳低每人得幾多票。", "Someone please tap in how many votes each player got."], "vote_out": ["被投票出局。", "is voted out."], "vote_tie": ["平票！", "It's a tie!"], "pk_speak": ["平票嘅玩家，每人再講一次，然後其他人再投一次。", "The tied players each speak once more, then everyone else votes again."], "no_out": ["今日冇人出局。", "Nobody is out today."], "no_votes": ["冇人投票，今日冇人出局。", "No votes were cast, so nobody is out today."], "explode": ["自爆！今日唔使投票，直接入夜。", "reveals themself as a wolf! No vote today. Night falls straight away."], "not_wolf": ["唔係狼人，唔可以自爆。", "Only a wolf can reveal like that."], "good_win": ["所有狼人都出局，好人勝利！", "Every wolf is out. The good side wins!"], "wolf_win": ["狼人勝利！", "The wolves win!"], "reveal_all": ["睇下每個人嘅身份，同埋每晚發生咩事。", "Here is everyone's role, and what happened each night."], "thanks": ["多謝大家，再嚟一局？", "Thanks for playing. One more game?"], "remind_quiet": ["記住，出局嘅玩家唔可以再講嘢。", "Remember, players who are out can't talk anymore."], "remind_eyes": ["未叫到你嘅，唔好擘大眼。", "If I haven't called you, keep your eyes closed."], "resume_game": ["繼續上次嘅遊戲。", "Carrying on from last time."], "b_says": ["話：", "says:"], "b_seer_claim": ["我係預言家。", "I am the Seer."], "b_checked": ["我驗咗：", "My checks:"], "b_is_wolf": ["係狼人。", "is a wolf."], "b_is_good": ["係好人。", "is good."], "b_suspect": ["我懷疑", "I suspect"], "b_because_seer": ["因為預言家話佢係狼。", "because the Seer called them a wolf."], "b_trust": ["我相信呢位係好人：", "I trust"], "b_no_info": ["我冇咩資料，想聽多啲先。", "I don't have much to go on yet. I want to hear more."], "b_im_good": ["我係好人，唔好投我。", "I'm good. Don't vote for me."], "b_hunter_claim": ["我係獵人。投我出去，我就開槍。", "I'm the Hunter. Vote me out and I'll shoot."], "b_last": ["我嘅遺言：", "My last words:"], "bots_talk": ["先聽下電腦玩家點講。", "First, here is what the computer players say."], "bots_voted": ["電腦玩家已經投咗票，輪到你哋。", "The computer players have voted. Now it's your turn."], "bots_night": ["電腦玩家已經做好決定。", "The computer players have made their choices."], "claim_saved": ["記低咗。", "Noted."]};
+
+</script>
+<script>
+// 狼人殺 Killer — game engine (pure, no DOM). Works in the browser (window.KL) and in Node (module.exports).
+(function (root) {
+  'use strict';
+
+  const ROLES = ['wolf', 'seer', 'witch', 'guard', 'hunter', 'villager'];
+  const GODS = ['seer', 'witch', 'guard', 'hunter'];
+  const NIGHT_ORDER = ['guard', 'wolf', 'witch', 'seer'];
+
+  // Recommended setups. Counts per role; villagers fill the rest.
+  // Reasoning is in SETUP_NOTES and the in-app rules page.
+  const SETUPS = {
+    4: { wolf: 1, seer: 1, guard: 1 },
+    5: { wolf: 1, seer: 1, hunter: 1 },
+    6: { wolf: 2, seer: 1, witch: 1, hunter: 1 },
+    7: { wolf: 2, seer: 1, witch: 1, hunter: 1 },
+    8: { wolf: 2, seer: 1, witch: 1, hunter: 1 },
+    9: { wolf: 3, seer: 1, witch: 1, hunter: 1, guard: 1 },
+    10: { wolf: 3, seer: 1, witch: 1, hunter: 1, guard: 1 },
+    11: { wolf: 3, seer: 1, witch: 1, hunter: 1, guard: 1 },
+    12: { wolf: 4, seer: 1, witch: 1, hunter: 1, guard: 1 }
+  };
+  // House rules that differ by table size (everything else uses DEFAULT_RULES).
+  // 6 players with 2 wolves: wolves skip the night-1 kill, otherwise one kill plus one wrong vote already ties the numbers.
+  function recommendedRules(n) {
+    return { win: 'city', firstNightKill: n !== 6 };
+  }
+  const DEFAULT_RULES = {
+    firstNightKill: true,     // wolves may kill on night 1
+    witchSelf: 'never',       // 'never' | 'first' (night 1 only) | 'always'
+    witchBoth: false,         // may use both potions in one night
+    clash: true,              // guarded AND saved on the same night -> still dies (同守同救)
+    hunterPoisoned: false,    // a poisoned hunter may still shoot
+    lastWords: 'first',       // 'none' | 'first' (night-1 victims + day deaths) | 'all'
+    tie: 'pk',                // 'pk' (tied players speak, revote once) | 'none' (nobody out)
+    win: 'city',              // 'city' (kill every good player) | 'side' (kill all villagers OR all gods)
+    parity: true,             // wolves win once they are as many as the good players left
+    flip: false,              // show a player's role when they are out
+    wolvesKnow: true          // wolves see each other on their role card
+  };
+
+  function roleCounts(n, custom) {
+    const base = Object.assign({}, custom || SETUPS[n] || SETUPS[Math.max(4, Math.min(12, n))]);
+    let special = 0;
+    for (const r of ROLES) if (r !== 'villager') special += base[r] || 0;
+    base.villager = Math.max(0, n - special);
+    return base;
+  }
+  function validateCounts(n, c) {
+    let tot = 0; for (const r of ROLES) tot += c[r] || 0;
+    if (tot !== n) return 'count';
+    if (!(c.wolf >= 1)) return 'nowolf';
+    if (c.wolf * 2 >= n) return 'toomanywolves';
+    for (const r of GODS) if ((c[r] || 0) > 1) return 'dupgod';
+    return null;
+  }
+
+  // small seeded RNG so a deal can be replayed in tests
+  function rng(seed) {
+    let s = (seed >>> 0) || 1;
+    return function () { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
+  }
+  function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+  function newGame(o) {
+    const n = o.n;
+    if (n < 4 || n > 12) throw new Error('players 4-12');
+    const counts = roleCounts(n, o.counts);
+    const bad = validateCounts(n, counts);
+    if (bad) throw new Error('bad setup: ' + bad);
+    const r = rng(o.seed == null ? Date.now() : o.seed);
+    let deck = [];
+    for (const role of ROLES) for (let i = 0; i < (counts[role] || 0); i++) deck.push(role);
+    deck = o.roles ? o.roles.slice() : shuffle(deck, r);
+    const players = [];
+    // computer players sit in the last seats: bot 0 = person, 1 = easy, 2 = advanced
+    const nb = Math.max(0, Math.min(n - 1, (o.bots && o.bots.count) || 0)), lvl = (o.bots && o.bots.level) === 2 ? 2 : 1;
+    for (let i = 0; i < n; i++) players.push({ seat: i + 1, name: (o.names && o.names[i]) || '', role: deck[i], alive: true, out: null, bot: i >= n - nb ? lvl : 0 });
+    const rules = Object.assign({}, DEFAULT_RULES, o.rules || {});
+    return {
+      v: 1, n, players, counts, rules,
+      mode: o.mode === 'host' ? 'host' : 'app',
+      style: o.mode === 'host' ? 'host' : (o.style === 'pass' ? 'pass' : 'centre'),
+      phase: 'deal', dealIdx: 0, dealList: players.filter(p => !p.bot).map(p => p.seat), claims: [], talk: [],
+      day: 0, potions: { save: true, poison: true }, guardLast: null,
+      night: null, steps: null, stepIdx: 0, passRound: null, passOrder: null, passIdx: 0,
+      batch: null, skillQueue: [], wordsQueue: [], speakers: [], vote: null,
+      seerLog: [], log: [], winner: null, seed: o.seed
+    };
+  }
+
+  const P = (G, seat) => G.players[seat - 1];
+  const alive = G => G.players.filter(p => p.alive);
+  const aliveSeats = G => alive(G).map(p => p.seat);
+  const holders = (G, role) => G.players.filter(p => p.role === role);
+  const inSetup = (G, role) => (G.counts[role] || 0) > 0;
+  const isWolf = (G, seat) => P(G, seat).role === 'wolf';
+  const team = role => role === 'wolf' ? 'wolf' : 'good';
+  function log(G, e) { e.day = G.day; G.log.push(e); }
+
+  // ---------- deal ----------
+  function dealNext(G) {
+    if (G.phase !== 'deal') throw new Error('not dealing');
+    G.dealIdx++;
+    if (G.dealIdx >= G.dealList.length) startNight(G);
+  }
+
+  // ---------- night ----------
+  function nightSteps(G) {
+    return NIGHT_ORDER.filter(r => inSetup(G, r)).map(role => ({ role, active: holders(G, role).some(p => p.alive) }));
+  }
+  function startNight(G) {
+    G.day++;
+    G.phase = 'night';
+    G.night = { guard: undefined, wolfPicks: {}, kill: undefined, save: false, poison: null, check: null, result: null, acted: {} };
+    G.batch = null; G.vote = null; G.speakers = [];
+    if (G.style === 'pass') {
+      G.passRound = 'A'; G.passOrder = alive(G).filter(p => !p.bot).map(p => p.seat); G.passIdx = 0; G.steps = null;
+    } else {
+      G.steps = nightSteps(G); G.stepIdx = 0; G.passRound = null;
+    }
+    log(G, { t: 'night' });
+  }
+  const killAllowed = G => G.rules.firstNightKill || G.day > 1;
+
+  // What the witch is told: who the wolves killed (null if nobody, 'hidden' once the save potion is gone)
+  function witchView(G) {
+    const N = G.night;
+    const kill = N.kill == null ? null : N.kill;
+    const me = holders(G, 'witch').find(p => p.alive);
+    let canSave = G.potions.save && kill != null;
+    if (canSave && me && kill === me.seat) {
+      const s = G.rules.witchSelf;
+      canSave = s === 'always' || (s === 'first' && G.day === 1);
+    }
+    return {
+      victim: G.potions.save ? kill : 'hidden',
+      canSave,
+      canPoison: G.potions.poison,
+      both: G.rules.witchBoth
+    };
+  }
+  function guardOptions(G) { return aliveSeats(G).filter(s => s !== G.guardLast); }
+  // the last person (not computer) wolf in the pass order makes the final pick; with no person wolf a computer wolf decides
+  function lastWolfInPass(G) {
+    const ws = G.passOrder.filter(s => isWolf(G, s) && P(G, s).alive);
+    return ws.length ? ws[ws.length - 1] : (alive(G).filter(p => p.role === 'wolf').map(p => p.seat).pop());
+  }
+  function wolfTally(G) {
+    const t = {};
+    for (const k in G.night.wolfPicks) { const v = G.night.wolfPicks[k]; const key = v == null ? 'none' : v; t[key] = (t[key] || 0) + 1; }
+    return t;
+  }
+
+  // role actions. In pass style `seat` is the player acting (needed for the wolves' shared pick).
+  function act(G, role, payload, seat) {
+    if (G.phase !== 'night') throw new Error('not night');
+    const N = G.night;
+    payload = payload || {};
+    const tgt = payload.target == null ? null : payload.target;
+    const okTarget = s => s == null || (P(G, s) && P(G, s).alive);
+    if (role === 'guard') {
+      if (tgt != null && (!okTarget(tgt) || tgt === G.guardLast)) throw new Error('guard target');
+      N.guard = tgt; N.acted.guard = true;
+    } else if (role === 'wolf') {
+      if (!okTarget(tgt)) throw new Error('wolf target');
+      const t = killAllowed(G) ? tgt : null;
+      if (G.style === 'pass') {
+        if (!seat || !isWolf(G, seat)) throw new Error('not a wolf');
+        N.wolfPicks[seat] = t;
+        if (seat === lastWolfInPass(G)) { N.kill = t; N.acted.wolf = true; }
+        else if (payload.final) { N.kill = t; N.acted.wolf = true; }
+      } else { N.kill = t; N.acted.wolf = true; }
+    } else if (role === 'witch') {
+      const w = witchView(G);
+      const save = !!payload.save, poison = payload.poison == null ? null : payload.poison;
+      if (save && !w.canSave) throw new Error('cannot save');
+      if (poison != null && (!w.canPoison || !okTarget(poison))) throw new Error('cannot poison');
+      if (save && poison != null && !w.both) throw new Error('one potion a night');
+      N.save = save; N.poison = poison; N.acted.witch = true;
+    } else if (role === 'seer') {
+      if (tgt == null || !okTarget(tgt)) throw new Error('seer target');
+      const me = holders(G, 'seer').find(p => p.alive);
+      if (me && tgt === me.seat) throw new Error('seer self');
+      N.check = tgt; N.result = team(P(G, tgt).role); N.acted.seer = true;
+      G.seerLog.push({ day: G.day, target: tgt, result: N.result });
+      return N.result;
+    } else throw new Error('role');
+    return true;
+  }
+
+  // centre / host style
+  function currentStep(G) { return G.steps && G.steps[G.stepIdx]; }
+  function stepDone(G) {
+    if (G.phase !== 'night' || !G.steps) throw new Error('no step');
+    const st = currentStep(G);
+    if (st && st.role === 'wolf' && st.active && G.night.kill === undefined) G.night.kill = null;
+    G.stepIdx++;
+    if (G.stepIdx >= G.steps.length) resolveNight(G);
+  }
+
+  // pass style: what this seat does in the current round
+  function passTask(G, seat) {
+    const p = P(G, seat);
+    if (!p.alive) return 'none';
+    if (G.passRound === 'B') return p.role === 'witch' ? 'witch' : 'wait';
+    if (['guard', 'wolf', 'seer'].includes(p.role)) return p.role;
+    return 'dummy';
+  }
+  function passSeat(G) { return G.passOrder && G.passOrder[G.passIdx]; }
+  function passDone(G) {
+    if (G.phase !== 'night' || G.style !== 'pass') throw new Error('not pass');
+    G.passIdx++;
+    passCheckEnd(G);
+  }
+  // also used when nobody (only computers) is left to pass to
+  function passCheckEnd(G) {
+    if (G.passIdx < G.passOrder.length) return;
+    if (G.passRound === 'A') {
+      if (G.night.kill === undefined) G.night.kill = null;
+      if (inSetup(G, 'witch')) { G.passRound = 'B'; G.passIdx = 0; return; }
+    }
+    resolveNight(G);
+  }
+
+  function resolveNight(G) {
+    const N = G.night;
+    const deaths = [];
+    const k = N.kill == null ? null : N.kill;
+    if (k != null) {
+      const guarded = N.guard === k, saved = N.save;
+      const dies = (guarded && saved) ? G.rules.clash : !(guarded || saved);
+      if (dies) deaths.push({ seat: k, cause: 'wolf' });
+    }
+    if (N.poison != null) {
+      const d = deaths.find(x => x.seat === N.poison);
+      if (d) d.cause = 'poison'; else deaths.push({ seat: N.poison, cause: 'poison' });
+    }
+    if (N.save) G.potions.save = false;
+    if (N.poison != null) G.potions.poison = false;
+    G.guardLast = N.guard === undefined ? null : N.guard;
+    deaths.sort((a, b) => a.seat - b.seat);
+    for (const d of deaths) kill(G, d.seat, d.cause, 'night');
+    log(G, { t: 'nightResult', guard: G.guardLast, kill: k, save: N.save, poison: N.poison, check: N.check, result: N.result, deaths: deaths.map(d => ({ seat: d.seat, cause: d.cause })) });
+    G.batch = { when: 'night', deaths: deaths.map(d => ({ seat: d.seat, cause: d.cause })) };
+    G.phase = 'dawn';
+  }
+
+  function kill(G, seat, cause, when) {
+    const p = P(G, seat);
+    if (!p.alive) return false;
+    p.alive = false; p.out = { day: G.day, cause, when };
+    return true;
+  }
+
+  // ---------- dawn / skills / last words ----------
+  function dawnDone(G) {
+    if (G.phase !== 'dawn') throw new Error('not dawn');
+    // every newly dead player checks privately, so nobody can tell who had a skill
+    G.skillQueue = G.batch.deaths.map(d => d.seat);
+    G.phase = G.skillQueue.length ? 'skill' : 'afterDeaths';
+    if (G.phase === 'afterDeaths') afterDeaths(G);
+  }
+  function canShoot(G, seat) {
+    const p = P(G, seat);
+    if (p.role !== 'hunter' || !p.out) return false;
+    if (p.out.cause === 'poison' && !G.rules.hunterPoisoned) return false;
+    if (p.out.cause === 'explode') return false;
+    return true;
+  }
+  function skillSeat(G) { return G.skillQueue[0]; }
+  function skillDone(G, target) {
+    if (G.phase !== 'skill') throw new Error('not skill');
+    const seat = G.skillQueue.shift();
+    if (target != null) {
+      if (!canShoot(G, seat)) throw new Error('cannot shoot');
+      if (!P(G, target) || !P(G, target).alive) throw new Error('shot target');
+      kill(G, target, 'shot', G.batch.when);
+      G.batch.deaths.push({ seat: target, cause: 'shot', by: seat });
+      G.batch.shot = { by: seat, target };
+      log(G, { t: 'shot', by: seat, target });
+    }
+    if (!G.skillQueue.length) afterDeaths(G);
+    return target;
+  }
+  function wordsAllowed(G, d) {
+    const r = G.rules.lastWords;
+    if (r === 'none') return false;
+    if (r === 'all') return true;
+    if (G.batch.when === 'day') return true;
+    return G.day === 1;
+  }
+  function afterDeaths(G) {
+    const w = checkWin(G);
+    if (w) return endGame(G, w);
+    G.wordsQueue = G.batch.deaths.filter(d => d.cause !== 'explode' && wordsAllowed(G, d)).map(d => d.seat);
+    if (G.wordsQueue.length) { G.phase = 'words'; return; }
+    afterWords(G);
+  }
+  function wordsDone(G) {
+    if (G.phase !== 'words') throw new Error('not words');
+    G.wordsQueue.shift();
+    if (!G.wordsQueue.length) afterWords(G);
+  }
+  function afterWords(G) {
+    if (G.batch.when === 'night') startDiscuss(G);
+    else startNight(G);
+  }
+
+  // ---------- day ----------
+  function startDiscuss(G) {
+    G.phase = 'discuss';
+    // speaking order: start after the first player out last night, else from a seat chosen by the day number
+    const al = aliveSeats(G);
+    const first = G.batch && G.batch.deaths.length ? G.batch.deaths[0].seat : al[(G.day * 7 + (G.seed || 0)) % al.length] - 1;
+    let start = al.findIndex(s => s > first); if (start < 0) start = 0;
+    G.speakers = al.slice(start).concat(al.slice(0, start));
+    log(G, { t: 'day' });
+  }
+  function discussDone(G) {
+    if (G.phase !== 'discuss') throw new Error('not discuss');
+    G.phase = 'vote';
+    G.vote = { round: 1, candidates: aliveSeats(G), voters: aliveSeats(G) };
+  }
+  // tally: {seat: votes}. Returns {out} or {tie:[...]} or {none:true}
+  function castVote(G, tally) {
+    if (G.phase !== 'vote') throw new Error('not vote');
+    const V = G.vote;
+    let total = 0;
+    for (const k in tally) {
+      const s = +k, c = tally[k] | 0;
+      if (c < 0) throw new Error('negative');
+      if (c && !V.candidates.includes(s)) throw new Error('not a candidate ' + s);
+      total += c;
+    }
+    if (total > V.voters.length) throw new Error('too many votes');
+    let max = 0; for (const k in tally) max = Math.max(max, tally[k] | 0);
+    const top = max ? Object.keys(tally).filter(k => (tally[k] | 0) === max).map(Number).sort((a, b) => a - b) : [];
+    log(G, { t: 'vote', round: V.round, tally: Object.assign({}, tally) });
+    if (top.length === 1) {
+      const s = top[0];
+      kill(G, s, 'vote', 'day');
+      G.batch = { when: 'day', deaths: [{ seat: s, cause: 'vote' }] };
+      G.skillQueue = [s]; G.phase = 'skill';
+      log(G, { t: 'out', seat: s, cause: 'vote' });
+      return { out: s };
+    }
+    if (top.length > 1 && V.round === 1 && G.rules.tie === 'pk') {
+      G.phase = 'pk'; G.vote = { round: 2, candidates: top, voters: aliveSeats(G).filter(s => !top.includes(s)) };
+      if (!G.vote.voters.length) G.vote.voters = aliveSeats(G);
+      G.speakers = top.slice();
+      return { tie: top };
+    }
+    log(G, { t: 'noout' });
+    G.batch = { when: 'day', deaths: [] };
+    startNight(G);
+    return top.length ? { tie: top, none: true } : { none: true };
+  }
+  function pkDone(G) {
+    if (G.phase !== 'pk') throw new Error('not pk');
+    G.phase = 'vote';
+  }
+  // a wolf reveals themself in the day: out at once, straight to night
+  function explode(G, seat) {
+    if (!['discuss', 'vote', 'pk'].includes(G.phase)) throw new Error('not day');
+    const p = P(G, seat);
+    if (!p || !p.alive || p.role !== 'wolf') return false;
+    kill(G, seat, 'explode', 'day');
+    log(G, { t: 'out', seat, cause: 'explode' });
+    G.batch = { when: 'day', deaths: [{ seat, cause: 'explode' }] };
+    const w = checkWin(G);
+    if (w) { endGame(G, w); return true; }
+    startNight(G);
+    return true;
+  }
+
+  // ---------- win ----------
+  function checkWin(G) {
+    const al = alive(G);
+    const W = al.filter(p => p.role === 'wolf').length;
+    const good = al.length - W;
+    if (W === 0) return 'good';
+    if (good === 0) return 'wolf';
+    if (G.rules.win === 'side') {
+      const hadV = (G.counts.villager || 0) > 0, hadG = GODS.some(r => inSetup(G, r));
+      const V = al.filter(p => p.role === 'villager').length;
+      const Gd = al.filter(p => GODS.includes(p.role)).length;
+      if ((hadV && V === 0) || (hadG && Gd === 0)) return 'wolf';
+    }
+    if (G.rules.parity && W >= good) return 'wolf';
+    return null;
+  }
+  function endGame(G, w) {
+    G.winner = w; G.phase = 'end';
+    log(G, { t: 'end', winner: w });
+  }
+
+  // public claims ("I am the Seer, 3 is a wolf") made by people or computers; computers reason from them
+  function addClaim(G, c) {
+    const cl = { seat: c.seat, role: c.role, day: G.day, results: (c.results || []).map(r => ({ target: r.target, result: r.result })) };
+    const old = G.claims.find(x => x.seat === cl.seat && x.role === cl.role);
+    if (old) { for (const r of cl.results) if (!old.results.some(o => o.target === r.target)) old.results.push(r); return old; }
+    G.claims.push(cl); return cl;
+  }
+
+  // which public phase a resumed game should show
+  function snapshot(G) { return JSON.parse(JSON.stringify(G)); }
+
+  const KL = {
+    ROLES, GODS, NIGHT_ORDER, SETUPS, DEFAULT_RULES, recommendedRules,
+    roleCounts, validateCounts, newGame, rng, shuffle,
+    P, alive, aliveSeats, holders, inSetup, isWolf, team,
+    dealNext, nightSteps, startNight, killAllowed, witchView, guardOptions, wolfTally, lastWolfInPass,
+    act, currentStep, stepDone, passTask, passSeat, passDone, passCheckEnd, resolveNight, addClaim,
+    dawnDone, canShoot, skillSeat, skillDone, wordsDone, discussDone, castVote, pkDone, explode,
+    checkWin, snapshot
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = KL; else root.KL = KL;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// 狼人殺 Killer — computer players. Level 1 簡單 (easy): guesses a lot. Level 2 進階 (advanced): reasons from claims and results.
+// Computers only use what their own role would know: wolves know their team, the seer knows its own checks, and so on.
+(function (root) {
+  'use strict';
+  const KL = root.KL || (typeof require !== 'undefined' ? require('./logic.js') : null);
+
+  // stable per-day randomness, so a screen redraw gives the same choice
+  function R(G, seat, salt) { return KL.rng(((G.seed | 0) ^ (G.day * 7919) ^ (seat * 104729) ^ (salt * 1299709)) >>> 0 || 1); }
+  const pick = (r, a) => a[Math.floor(r() * a.length)];
+  const P = KL.P;
+  const others = (G, me) => KL.aliveSeats(G).filter(s => s !== me);
+
+  // seer claims that this computer believes, with the claimant's results
+  function seerClaims(G) { return G.claims.filter(c => c.role === 'seer' && P(G, c.seat)); }
+
+  // suspicion of each living player as this computer sees it (higher = more likely a wolf)
+  function suspicion(G, me) {
+    const p = P(G, me), lvl = p.bot || 2, r = R(G, lvl === 2 ? 0 : me, 1); // advanced players share one reading of the table, so their votes do not split
+    const sus = {};
+    for (const s of KL.aliveSeats(G)) sus[s] = (r() - 0.5) * (lvl === 1 ? 60 : 16);
+    delete sus[me];
+    if (p.role === 'wolf') {
+      // a wolf "knows": its own team is safe, everyone else is a target
+      for (const s in sus) sus[s] = KL.isWolf(G, +s) ? -999 : 50 + sus[s];
+      return sus;
+    }
+    // own seer checks are certain
+    if (p.role === 'seer') for (const x of G.seerLog) if (x.target in sus) sus[x.target] = x.result === 'wolf' ? 999 : -999;
+    const claims = seerClaims(G);
+    const live = claims.filter(c => P(G, c.seat).alive || true);
+    for (const c of live) {
+      if (c.seat === me) continue;
+      let trust;
+      if (p.role === 'seer') trust = -1;                // someone else claims my role: a liar
+      else if (live.length === 1) trust = lvl === 1 ? 0.5 : 0.9;
+      else trust = lvl === 1 ? 0.5 : judgeSeer(G, c, live);
+      if (c.seat in sus) sus[c.seat] += trust < 0 ? 200 : (0.5 - trust) * 80;
+      for (const res of c.results) {
+        if (!(res.target in sus) || res.target === me) continue;
+        if (trust < 0) continue;
+        sus[res.target] += (res.result === 'wolf' ? 90 : -60) * trust;
+      }
+      // a claimant who calls me a wolf is lying (I know I'm good)
+      if (c.results.some(x => x.target === me && x.result === 'wolf') && c.seat in sus) sus[c.seat] += 300;
+    }
+    if (lvl === 2) {
+      // with roles shown on death: a claimant who called a dead good player a wolf (or the reverse) lied
+      if (G.rules.flip) for (const c of live) for (const res of c.results) {
+        const t = P(G, res.target);
+        if (!t.alive && (KL.team(t.role) !== res.result) && c.seat in sus) sus[c.seat] += 400;
+      }
+      // a player the wolves attacked at night is probably good: anyone who called them a wolf looks bad
+      const attacked = G.log.filter(e => e.t === 'nightResult').flatMap(e => e.deaths.filter(d => d.cause === 'wolf').map(d => d.seat));
+      for (const c of live) if (c.results.some(x => x.result === 'wolf' && attacked.includes(x.target)) && c.seat in sus) sus[c.seat] += 120;
+      // other claimed powers (guard, witch, hunter) that nobody contests look a little safer
+      for (const c of G.claims) if (c.role !== 'seer' && c.seat in sus && c.seat !== me) {
+        const dup = G.claims.filter(x => x.role === c.role).length > 1;
+        sus[c.seat] += dup ? 40 : -15;
+      }
+    }
+    return sus;
+  }
+  // which of two competing seer claims to believe (0..1)
+  function judgeSeer(G, c, all) {
+    let score = 0.5;
+    const attacked = G.log.filter(e => e.t === 'nightResult').flatMap(e => e.deaths.filter(d => d.cause === 'wolf').map(d => d.seat));
+    if (c.results.some(x => x.result === 'wolf' && attacked.includes(x.target))) score -= 0.4;   // called a wolf-victim a wolf
+    if (c.results.some(x => x.result === 'wolf' && all.some(o => o !== c && o.seat === x.target))) score -= 0.05; // counter-accusation
+    // the first to claim is a little more believable
+    if (all[0] === c) score += 0.1;
+    if (c.results.length >= 2) score += 0.08;
+    return Math.max(0.05, Math.min(0.95, score));
+  }
+  const top = (sus, filter) => { let best = null, bv = -Infinity; for (const k in sus) { const s = +k; if (filter && !filter(s)) continue; if (sus[k] > bv) { bv = sus[k]; best = s; } } return best; };
+  const low = (sus, filter) => { let best = null, bv = Infinity; for (const k in sus) { const s = +k; if (filter && !filter(s)) continue; if (sus[k] < bv) { bv = sus[k]; best = s; } } return best; };
+
+  // public suspicion: what the good side seems to think (used by wolves to blend in)
+  function townView(G) {
+    const sus = {};
+    for (const s of KL.aliveSeats(G)) sus[s] = 0;
+    for (const c of seerClaims(G)) for (const r of c.results) if (r.target in sus) sus[r.target] += r.result === 'wolf' ? 60 : -40;
+    return sus;
+  }
+  function trustedSeer(G, me) {
+    const cl = seerClaims(G).filter(c => P(G, c.seat).alive && c.seat !== me);
+    if (!cl.length) return null;
+    const sus = suspicion(G, me);
+    return cl.map(c => c.seat).sort((a, b) => (sus[a] || 0) - (sus[b] || 0))[0];
+  }
+
+  // ---------- night ----------
+  function nightAction(G, role, me) {
+    const p = P(G, me), lvl = p.bot, r = R(G, me, 2);
+    if (role === 'guard') {
+      const opts = KL.guardOptions(G);
+      let t = null;
+      if (lvl === 2) { const ts = trustedSeer(G, me); t = ts && opts.includes(ts) ? ts : (opts.includes(me) ? me : pick(r, opts)); }
+      else t = r() < 0.15 ? null : pick(r, opts);
+      return { target: t };
+    }
+    if (role === 'wolf') {
+      if (!KL.killAllowed(G)) return { target: null };
+      const goods = KL.aliveSeats(G).filter(s => !KL.isWolf(G, s));
+      if (!goods.length) return { target: null };
+      if (lvl === 1) return { target: pick(r, goods) };
+      // advanced: the believed seer first, then an uncontested power claim (not a hunter), then whoever suspects wolves most
+      const seer = seerClaims(G).find(c => P(G, c.seat).alive && !KL.isWolf(G, c.seat));
+      if (seer) return { target: seer.seat };
+      const power = G.claims.find(c => ['witch', 'guard'].includes(c.role) && P(G, c.seat).alive && !KL.isWolf(G, c.seat));
+      if (power) return { target: power.seat };
+      const hunters = G.claims.filter(c => c.role === 'hunter').map(c => c.seat);
+      const pool = goods.filter(s => !hunters.includes(s));
+      return { target: pick(r, pool.length ? pool : goods) };
+    }
+    if (role === 'witch') {
+      const w = KL.witchView(G);
+      let save = false, poison = null;
+      if (w.canSave) {
+        if (lvl === 1) save = r() < 0.7;
+        else save = G.day === 1 || w.victim === trustedSeer(G, me) || KL.aliveSeats(G).length <= 5;
+      }
+      if (!save && w.canPoison && G.day >= 2) {
+        const sus = suspicion(G, me);
+        const t = top(sus);
+        if (lvl === 2 && t != null && sus[t] >= 70) poison = t;
+        else if (lvl === 1 && r() < 0.2) poison = pick(r, others(G, me));
+      }
+      return { save, poison };
+    }
+    if (role === 'seer') {
+      const seen = new Set(G.seerLog.map(x => x.target));
+      const opts = others(G, me).filter(s => !seen.has(s));
+      const pool = opts.length ? opts : others(G, me);
+      if (lvl === 1) return { target: pick(r, pool) };
+      const sus = suspicion(G, me);
+      // check the most suspicious unchecked player
+      return { target: top(sus, s => pool.includes(s)) || pick(r, pool) };
+    }
+    return {};
+  }
+  // wolves' shared suggestion (for the people on the wolf team to see)
+  function wolfSuggestion(G) {
+    const bw = KL.alive(G).filter(p => p.role === 'wolf' && p.bot);
+    if (!bw.length) return null;
+    return nightAction(G, 'wolf', bw[0].seat).target;
+  }
+
+  // ---------- day ----------
+  // what a computer says in the day: {keys:[voice ids], zh, en, claim?}
+  function statement(G, me, opts = {}) {
+    const p = P(G, me), lvl = p.bot, r = R(G, me, 3 + (opts.salt || 0));
+    const sid = 'seat_' + me;
+    const say = (keys, zh, en, claim) => ({ seat: me, keys: [sid, 'b_says'].concat(keys), zh: `${me}號：${zh}`, en: `Player ${me}: ${en}`, claim });
+    const res = list => list.map(x => ['seat_' + x.target, x.result === 'wolf' ? 'b_is_wolf' : 'b_is_good']).flat();
+    const resZh = list => list.map(x => `${x.target}號${x.result === 'wolf' ? '係狼人' : '係好人'}`).join('，');
+    const resEn = list => list.map(x => `Player ${x.target} is ${x.result === 'wolf' ? 'a wolf' : 'good'}`).join('; ');
+    // the real seer
+    if (p.role === 'seer') {
+      const claimed = G.claims.some(c => c.seat === me && c.role === 'seer');
+      const foundWolf = G.seerLog.some(x => x.result === 'wolf' && P(G, x.target).alive);
+      const wantClaim = claimed || opts.last || (lvl === 2 ? (foundWolf || G.seerLog.length >= 2 || KL.aliveSeats(G).length <= 5) : (foundWolf && r() < 0.6));
+      if (wantClaim && G.seerLog.length) {
+        const results = G.seerLog.map(x => ({ target: x.target, result: x.result }));
+        return say(['b_seer_claim', 'b_checked'].concat(res(results)), '我係預言家。我驗咗：' + resZh(results) + '。', 'I am the Seer. My checks: ' + resEn(results) + '.', { seat: me, role: 'seer', results });
+      }
+    }
+    // an advanced wolf may claim Seer against a real claim that hurts the team
+    if (p.role === 'wolf' && lvl === 2) {
+      const mine = G.claims.find(c => c.seat === me && c.role === 'seer');
+      const hurt = seerClaims(G).find(c => c.seat !== me && !KL.isWolf(G, c.seat) && c.results.some(x => x.result === 'wolf' && KL.isWolf(G, x.target)));
+      const teamClaim = seerClaims(G).some(c => c.seat !== me && KL.isWolf(G, c.seat));
+      if (mine || (hurt && !teamClaim && R(G, me, 9)() < 0.6)) {
+        const results = mine ? mine.results.slice() : [];
+        if (hurt && !results.some(x => x.target === hurt.seat)) results.push({ target: hurt.seat, result: 'wolf' });
+        if (results.length) return say(['b_seer_claim', 'b_checked'].concat(res(results)), '我先係預言家。我驗咗：' + resZh(results) + '。', 'I am the real Seer. My checks: ' + resEn(results) + '.', { seat: me, role: 'seer', results });
+      }
+    }
+    // a hunter under suspicion warns the table
+    if (p.role === 'hunter' && lvl === 2 && opts.pressure) return say(['b_hunter_claim'], '我係獵人。投我出去，我就開槍。', "I'm the Hunter. Vote me out and I'll shoot.", { seat: me, role: 'hunter', results: [] });
+    const sus = p.role === 'wolf' ? townView(G) : suspicion(G, me);
+    delete sus[me];
+    let t = top(sus, s => p.role !== 'wolf' || !KL.isWolf(G, s));
+    const tv = t != null ? sus[t] : 0;
+    // wolves accuse a good player the town already doubts, or someone random
+    if (p.role === 'wolf') { const goods = others(G, me).filter(s => !KL.isWolf(G, s)); if (!goods.includes(t)) t = pick(r, goods); }
+    const strong = p.role === 'wolf' ? r() < (lvl === 2 ? 0.75 : 0.5) : tv > (lvl === 2 ? 35 : 15);
+    if (opts.last) {
+      if (t != null && strong) return say(['b_last', 'b_suspect', 'seat_' + t], `我嘅遺言：我懷疑 ${t}號。`, `My last words: I suspect Player ${t}.`);
+      return say(['b_last', 'b_im_good'], '我嘅遺言：我係好人，大家加油。', "My last words: I'm good. Good luck, everyone.");
+    }
+    if (opts.pressure) return say(['b_im_good'], '我係好人，唔好投我。', "I'm good. Don't vote for me.");
+    if (t != null && strong) {
+      const why = p.role !== 'wolf' && seerClaims(G).some(c => c.results.some(x => x.target === t && x.result === 'wolf'));
+      return say(['b_suspect', 'seat_' + t].concat(why ? ['b_because_seer'] : []), `我懷疑 ${t}號${why ? '，因為預言家話佢係狼。' : '。'}`, `I suspect Player ${t}${why ? ', because the Seer called them a wolf.' : '.'}`);
+    }
+    const g = low(sus, s => s !== me);
+    if (g != null && lvl === 2 && sus[g] < -30) return say(['b_trust', 'seat_' + g], `我相信 ${g}號 係好人。`, `I trust Player ${g}.`);
+    return say(['b_no_info'], '我冇咩資料，想聽多啲先。', "I don't have much to go on yet. I want to hear more.");
+  }
+  function vote(G, me) {
+    const p = P(G, me), r = R(G, me, 4), V = G.vote;
+    const cand = V.candidates.filter(s => s !== me);
+    if (!cand.length) return null;
+    if (p.role === 'wolf') {
+      const goods = cand.filter(s => !KL.isWolf(G, s));
+      if (!goods.length) return pick(r, cand);
+      const tv = townView(G);
+      // join the town's favourite good target if there is one
+      const t = top(tv, s => goods.includes(s));
+      return p.bot === 2 && t != null && tv[t] > 0 ? t : pick(r, goods);
+    }
+    const sus = suspicion(G, me);
+    if (p.bot === 1 && r() < 0.35) return pick(r, cand);
+    return top(sus, s => cand.includes(s));
+  }
+  function shoot(G, me) {
+    const p = P(G, me), r = R(G, me, 5);
+    const sus = suspicion(G, me);
+    const t = top(sus, s => s !== me);
+    if (t == null) return null;
+    if (p.bot === 1) return r() < 0.6 ? t : null;
+    return sus[t] >= 20 || KL.aliveSeats(G).length <= 4 ? t : null;
+  }
+
+  const BOTS = { suspicion, nightAction, wolfSuggestion, statement, vote, shoot, townView };
+  if (typeof module !== 'undefined' && module.exports) module.exports = BOTS; else root.KLBOT = BOTS;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// 狼人殺 Killer — screens, host voice and flow. Engine is window.KL, spoken lines are KL_LINES.
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const main = $('#main');
+  const SAVE = 'killer-save-v1', PREFS = 'killer-prefs-v1';
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const bi = (zh, en) => `${zh}<small class="en">${en}</small>`;
+
+  const ROLE = {
+    wolf: { zh: '狼人', en: 'Wolf', ic: '🐺', c: '#7a2422', desc: ['每晚同隊友揀一個人殺。日頭扮好人。', 'Each night, choose a player to take out with your team. By day, act like a good player.'] },
+    villager: { zh: '村民', en: 'Villager', ic: '🧑‍🌾', c: '#3f5a3a', desc: ['冇技能。留心聽、投票捉狼。', 'No power. Listen closely and vote out the wolves.'] },
+    seer: { zh: '預言家', en: 'Seer', ic: '🔮', c: '#4b3a7a', desc: ['每晚驗一個人：好人定狼人。', 'Each night, check one player: good or wolf.'] },
+    witch: { zh: '女巫', en: 'Witch', ic: '🧪', c: '#5a2d6a', desc: ['一支解藥救人，一支毒藥毒人，各用一次。', 'One potion to save, one poison to take out. Each once a game.'] },
+    guard: { zh: '守衛', en: 'Guard', ic: '🛡️', c: '#2d4f6e', desc: ['每晚守一個人唔俾狼殺。唔可以連續兩晚守同一個。', 'Each night, protect one player from the wolves. Not the same player two nights running.'] },
+    hunter: { zh: '獵人', en: 'Hunter', ic: '🏹', c: '#6a4a22', desc: ['出局嗰陣可以開槍帶走一個人（俾毒死就唔得）。', 'When you go out, you may shoot one player (not if poisoned).'] }
+  };
+  const ROLE_ORDER = ['wolf', 'seer', 'witch', 'guard', 'hunter', 'villager'];
+  const CAUSE = { wolf: ['夜晚出局', 'out at night'], poison: ['夜晚出局', 'out at night'], vote: ['投票出局', 'voted out'], shot: ['俾獵人射', 'shot'], explode: ['自爆', 'revealed'] };
+
+  // ---------- prefs ----------
+  const DEF_PREFS = { n: 6, names: [], mode: 'app', style: 'centre', voice: 'yue', custom: {}, rules: {}, talk: 'free', freeSec: 300, turnSec: 60, wordsSec: 60, hostRead: true, bots: 0, botLevel: 1 };
+  let prefs = Object.assign({}, DEF_PREFS);
+  try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS) || '{}')); } catch (e) {}
+  const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (e) {} };
+
+  let G = null;           // engine state
+  let U = { setup: true };  // screen-only state (not saved)
+  let flow = 0;           // bumps on every screen reset; async steps check it
+  try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && s.v === 1) G = s; } catch (e) {}
+  const save = () => { try { if (G) localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} };
+
+  const seatName = (s, withNo = true) => { const p = G.players[s - 1]; const nm = (p.bot ? '🤖' : '') + esc(p.name || ''); return withNo ? `${s}號${nm ? ' ' + nm : ''}` : (nm || s + '號'); };
+  const isBot = s => !!(G && G.players[s - 1] && G.players[s - 1].bot);
+  const LV = l => l === 2 ? ['進階', 'advanced'] : ['簡單', 'easy'];
+  const seatEn = s => `Player ${s}`;
+  const isHost = () => G && G.mode === 'host';
+  const wait = ms => new Promise(r => setTimeout(r, window.__fast ? ms / 40 : ms)); // __fast: test hook
+  const rnd = (a, b) => a + Math.random() * (b - a);
+
+  // ---------- sound effects ----------
+  let actx = null;
+  function beep(f, len = 0.15, type = 'sine', vol = 0.12) {
+    if (prefs.voice === 'off' && !prefs.fx) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.value = f; g.gain.value = vol;
+      g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + len);
+      o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + len + 0.02);
+    } catch (e) {}
+  }
+
+  // ---------- voice: recorded clips first, iPad voice as fallback ----------
+  let clips = { yue: new Set(), en: new Set() };
+  if (location.protocol.startsWith('http')) {
+    fetch('voice/manifest.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).then(m => {
+      if (m) for (const l of ['yue', 'en']) if (Array.isArray(m[l])) clips[l] = new Set(m[l]); else if (m[l] && typeof m[l] === 'object') clips[l] = new Set(Object.keys(m[l]));
+    }).catch(() => {});
+  }
+  const audio = new Audio(); audio.preload = 'auto';
+  let vq = [], vBusy = false, unlocked = false, vWaiters = [], curItem = null, vTimer = null;
+  audio.addEventListener('ended', () => lineDone());
+  audio.addEventListener('error', () => { if (curItem && curItem.clip) { curItem.clip = false; speakFallback(curItem); } });
+  function unlockAudio() {
+    if (unlocked) return; unlocked = true;
+    try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); } catch (e) {}
+    if (window.speechSynthesis) { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } catch (e) {} }
+  }
+  const langs = () => prefs.voice === 'both' ? ['yue', 'en'] : prefs.voice === 'en' ? ['en'] : prefs.voice === 'yue' ? ['yue'] : [];
+  // say(keys) -> Promise resolved when these lines have been spoken (or at once when voice is off)
+  function say(keys, opts = {}) {
+    if (!Array.isArray(keys)) keys = [keys];
+    keys = keys.filter(k => KL_LINES[k]);
+    showCaption(keys);
+    const ls = langs();
+    if (!keys.length || !ls.length) return wait(opts.silentMs || 0);
+    if (opts.urgent) stopVoice();
+    // in "both" mode a whole sentence is said in Cantonese, then in English
+    for (const l of ls) for (const k of keys) vq.push({ k, l });
+    const p = new Promise(res => vWaiters.push({ n: vq.length, res, id: ++sayId }));
+    if (!vBusy) nextLine();
+    return p;
+  }
+  let sayId = 0, spoken = 0;
+  function stopVoice() {
+    vq = []; vBusy = false; curItem = null; clearTimeout(vTimer);
+    try { audio.pause(); } catch (e) {}
+    if (window.speechSynthesis) try { speechSynthesis.cancel(); } catch (e) {}
+    const w = vWaiters; vWaiters = []; w.forEach(x => x.res());
+  }
+  function nextLine() {
+    clearTimeout(vTimer);
+    const it = vq.shift();
+    if (!it) { vBusy = false; curItem = null; const w = vWaiters; vWaiters = []; w.forEach(x => x.res()); return; }
+    vBusy = true; curItem = it;
+    // waiters count lines still ahead of them
+    for (const w of vWaiters) w.n--;
+    if (clips[it.l].has(it.k)) {
+      it.clip = true;
+      audio.src = `voice/${it.l}/${it.k}.mp3`;
+      const p = audio.play(); if (p && p.catch) p.catch(() => { it.clip = false; speakFallback(it); });
+      vTimer = setTimeout(() => lineDone(), 15000);
+    } else speakFallback(it);
+  }
+  function lineDone() {
+    clearTimeout(vTimer);
+    const done = vWaiters.filter(w => w.n <= 0); vWaiters = vWaiters.filter(w => w.n > 0);
+    done.forEach(w => w.res());
+    nextLine();
+  }
+  let voices = [];
+  function loadVoices() { try { voices = speechSynthesis.getVoices() || []; } catch (e) {} }
+  if (window.speechSynthesis) { loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+  function pickVoice(l) {
+    const want = l === 'yue' ? ['zh-HK', 'yue', 'zh_HK'] : ['en-GB', 'en_GB', 'en-AU', 'en-US'];
+    for (const w of want) { const v = voices.find(v => (v.lang || '').replace('_', '-').toLowerCase().startsWith(w.toLowerCase().replace('_', '-'))); if (v) return v; }
+    return null;
+  }
+  function speakFallback(it) {
+    const text = KL_LINES[it.k][it.l === 'yue' ? 0 : 1];
+    const est = it.l === 'yue' ? 600 + text.length * 260 : 600 + text.length * 75;
+    if (window.__fast) { vTimer = setTimeout(lineDone, 15); return; }
+    if (!window.speechSynthesis) { vTimer = setTimeout(lineDone, Math.min(est, 4000)); return; }
+    try {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = it.l === 'yue' ? 'zh-HK' : 'en-GB';
+      const v = pickVoice(it.l); if (v) u.voice = v;
+      u.rate = it.l === 'yue' ? 1.0 : 0.98;
+      let fin = false; const end = () => { if (fin) return; fin = true; lineDone(); };
+      u.onend = end; u.onerror = end;
+      speechSynthesis.speak(u);
+      vTimer = setTimeout(end, est + 2500);
+    } catch (e) { vTimer = setTimeout(lineDone, 800); }
+  }
+  let capT = null;
+  function showCaption(keys) {
+    const c = $('#caption');
+    if (!keys.length) return;
+    const l = prefs.voice === 'en' ? 1 : 0;
+    c.textContent = keys.map(k => KL_LINES[k][l]).join(l ? ' ' : '');
+    c.classList.add('on'); clearTimeout(capT); capT = setTimeout(() => c.classList.remove('on'), 5000);
+  }
+  function toast(msg) { const t = $('#toast'); t.innerHTML = msg; t.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), 2600); }
+  const seatKeys = seats => { const out = []; seats.forEach((s, i) => { if (i) out.push('and'); out.push('seat_' + s); }); return out; };
+  function updateVoiceBtn() { $('#voiceBtn').textContent = prefs.voice === 'off' ? '🔇' : '🔊'; }
+
+  // ---------- timers ----------
+  let T = null; // {total,left,running,last,warned,onEnd,id}
+  let tick = null;
+  function startTimer(sec, onEnd) {
+    T = { total: sec, left: sec, running: true, last: Date.now(), warned: {}, onEnd };
+    clearInterval(tick); tick = setInterval(timerTick, 250);
+  }
+  function stopTimer() { clearInterval(tick); T = null; }
+  function timerTick() {
+    if (!T) return;
+    const now = Date.now();
+    if (T.running) { T.left -= (now - T.last) / 1000; }
+    T.last = now;
+    const left = Math.max(0, Math.ceil(T.left));
+    for (const [s, k] of [[60, 'time_60'], [30, 'time_30'], [10, 'time_10']]) {
+      if (T.total > s + 5 && left === s && !T.warned[s]) { T.warned[s] = true; say(k); }
+    }
+    const el = document.getElementById('tm');
+    if (el) { el.textContent = fmt(left); el.classList.toggle('low', left <= 10); }
+    if (T.left <= 0 && T.running) {
+      T.running = false; T.left = 0; beep(440, .4, 'triangle', .18);
+      const cb = T.onEnd; say('time_up'); if (cb) cb();
+    }
+  }
+  const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  function timerHTML() {
+    if (!T) return '';
+    return `<div class="timer" id="tm">${fmt(Math.max(0, Math.ceil(T.left)))}</div>
+      <div class="row"><button data-a="tpause">${T.running ? bi('⏸ 暫停', 'Pause') : bi('▶ 繼續', 'Resume')}</button><button data-a="tplus">${bi('＋30 秒', '+30 s')}</button></div>`;
+  }
+
+  // ---------- render helpers ----------
+  function setTheme(t) { document.body.className = t; }
+  function setPhase(zh, en) { $('#phase').innerHTML = `${zh} <small class="en">${en}</small>`; }
+  function seatsHTML(opts) {
+    // opts: {pick:'action', sel, disable:fn, show:'all'|'alive', extra:fn, counts}
+    const ps = G.players.filter(p => opts.show === 'alive' ? p.alive : true);
+    return `<div class="seats">${ps.map(p => {
+      const off = !p.alive || (opts.disable && opts.disable(p.seat));
+      const cls = ['seat', !p.alive ? 'dead' : '', off && p.alive ? 'off' : '', opts.sel === p.seat ? 'sel' : '', opts.speaking === p.seat ? 'speaking' : ''].join(' ');
+      const cnt = opts.counts && opts.counts[p.seat] ? `<span class="cnt">${opts.counts[p.seat]}</span>${!opts.minus || opts.minus[p.seat] ? `<span class="minus" data-a="minus" data-v="${p.seat}">−</span>` : ''}` : '';
+      return `<button class="${cls}" ${opts.pick && !off ? `data-a="${opts.pick}" data-v="${p.seat}"` : 'disabled'}><b>${p.seat}</b><span>${esc(p.name || '')}</span>${opts.extra ? opts.extra(p) : ''}${cnt}</button>`;
+    }).join('')}</div>`;
+  }
+  const godTag = p => isHost() ? `<span class="tag">${ROLE[p.role].ic}</span>` : '';
+  function godPanel() {
+    if (!isHost()) return '';
+    const hide = U.godHide;
+    return `<div class="panel"><div class="row spread"><b>${bi('上帝視角', "Host's view")}</b><button data-a="godhide">${hide ? bi('👁 顯示', 'Show') : bi('🙈 遮住', 'Hide')}</button></div>
+      ${hide ? '' : `<div style="margin-top:8px">${G.players.map(p => `<span class="chip" style="${p.alive ? '' : 'opacity:.4;text-decoration:line-through'}">${p.seat} ${ROLE[p.role].ic} ${ROLE[p.role].zh}</span>`).join('')}
+      <p class="muted" style="margin-top:6px">${bi(`解藥：${G.potions.save ? '有' : '用咗'}　毒藥：${G.potions.poison ? '有' : '用咗'}　上晚守：${G.guardLast ? G.guardLast + '號' : '—'}`, `Potion: ${G.potions.save ? 'yes' : 'used'} · Poison: ${G.potions.poison ? 'yes' : 'used'} · Guarded last: ${G.guardLast || '—'}`)}</p>`}</div>`;
+  }
+  function roleCard(p) {
+    const r = ROLE[p.role];
+    let mates = '';
+    if (p.role === 'wolf' && G.rules.wolvesKnow) {
+      const others = G.players.filter(q => q.role === 'wolf' && q.seat !== p.seat).map(q => seatName(q.seat));
+      mates = `<div class="mates">${others.length ? bi('隊友：' + others.join('、'), 'Teammates: ' + others.map(s => s).join(', ')) : bi('你係唯一一隻狼', 'You are the only wolf')}</div>`;
+    }
+    return `<div class="card" id="card" style="--rc:${r.c}">
+      <div class="back"><span class="moon">🌕</span>${bi('撳住睇身份', 'Press and hold')}<br>${seatName(p.seat)}</div>
+      <div class="face"><div class="art">${r.ic}</div><div class="rname">${r.zh}<small class="en">${r.en}</small></div><div class="rdesc">${r.desc[0]}<br><span class="muted">${r.desc[1]}</span></div>${mates}</div></div>`;
+  }
+
+  // ---------- main render ----------
+  function render() {
+    updateVoiceBtn();
+    $('#recordBtn').style.display = G && (isHost() || G.phase === 'end') ? '' : 'none';
+    if (U.setup || !G) return renderSetup();
+    if (U.announce) return renderAnnounce();
+    if (U.explode) return renderExplode();
+    if (U.claim) return renderClaim();
+    switch (G.phase) {
+      case 'deal': return renderDeal();
+      case 'night': return U.introDay !== G.day ? renderNightIntro() : (G.style === 'pass' ? renderPass() : renderStep());
+      case 'dawn': return renderDawn();
+      case 'skill': return renderSkill();
+      case 'words': return renderWords();
+      case 'discuss': return renderDiscuss();
+      case 'pk': return renderPk();
+      case 'vote': return renderVote();
+      case 'end': return renderEnd();
+    }
+  }
+
+  // ---------- setup ----------
+  function counts() { return KL.roleCounts(prefs.n, prefs.custom[prefs.n] || null); }
+  function effRules() { return Object.assign({}, KL.DEFAULT_RULES, KL.recommendedRules(prefs.n), prefs.rules); }
+  const RULES_UI = [
+    ['firstNightKill', '第一晚狼人可以殺人', 'Wolves may kill on night 1', [[true, '可以', 'Yes'], [false, '唔殺', 'No']]],
+    ['witchSelf', '女巫自救', 'Witch saves herself', [['never', '唔得', 'Never'], ['first', '第一晚得', 'Night 1'], ['always', '得', 'Always']]],
+    ['witchBoth', '女巫一晚用兩支藥', 'Witch uses both in one night', [[false, '唔得', 'No'], [true, '得', 'Yes']]],
+    ['clash', '同守同救（守衛同女巫救同一個人）', 'Guarded and saved together', [[true, '照死', 'Still dies'], [false, '救到', 'Lives']]],
+    ['hunterPoisoned', '獵人俾毒死可以開槍', 'Poisoned Hunter may shoot', [[false, '唔得', 'No'], [true, '得', 'Yes']]],
+    ['lastWords', '遺言', 'Last words', [['first', '第一晚＋日頭', 'Night 1 + day'], ['all', '全部', 'All'], ['none', '冇', 'None']]],
+    ['tie', '平票', 'Tied vote', [['pk', 'PK 再投', 'Revote'], ['none', '冇人出局', 'Nobody out']]],
+    ['win', '狼人勝利條件', 'Wolves win by', [['city', '殺晒好人', 'All good out'], ['side', '屠邊', 'All villagers or all powers out']]],
+    ['parity', '狼人數目追平好人就贏', 'Wolves win when they equal the good', [[true, '係', 'Yes'], [false, '唔係', 'No']]],
+    ['flip', '出局翻牌', 'Show role when out', [[false, '唔翻', 'No'], [true, '翻', 'Yes']]],
+    ['wolvesKnow', '狼人認得隊友', 'Wolves know each other', [[true, '係', 'Yes'], [false, '唔係', 'No']]]
+  ];
+  function renderSetup() {
+    setTheme('night'); setPhase('狼人殺', 'Killer');
+    const c = counts(), bad = KL.validateCounts(prefs.n, c), rules = effRules();
+    const canResume = G && G.phase !== 'end';
+    const names = []; for (let i = 0; i < prefs.n - Math.min(prefs.bots, prefs.n - 1); i++) names.push(`<label>${i + 1}<input type="text" data-name="${i}" maxlength="10" placeholder="${i + 1}號" value="${esc(prefs.names[i] || '')}"></label>`);
+    const roleBoxes = ROLE_ORDER.map(r => `<div class="rolebox"><span class="ic">${ROLE[r].ic}</span><span class="nm">${ROLE[r].zh}<small class="en">${ROLE[r].en}</small></span>
+      ${r === 'villager' ? '' : `<button data-a="rc-" data-v="${r}">−</button>`}<span class="n">${c[r] || 0}</span>${r === 'villager' ? '' : `<button data-a="rc+" data-v="${r}">＋</button>`}</div>`).join('');
+    const badMsg = { count: ['人數唔夾', 'Roles do not add up'], nowolf: ['最少要有一隻狼', 'Need at least one wolf'], toomanywolves: ['狼人太多（要少過一半）', 'Too many wolves (must be under half)'], dupgod: ['每種技能角色最多一個', 'One of each power role at most'] }[bad];
+    const ruleRows = RULES_UI.map(([k, zh, en, opts]) => `<div class="rule"><span class="t">${zh}<small class="en">${en}</small></span><div class="seg">${opts.map(([v, oz, oe]) => `<button class="${rules[k] === v ? 'on' : ''}" data-a="rule" data-k="${k}" data-v="${JSON.stringify(v)}">${oz}<small class="en">${oe}</small></button>`).join('')}</div></div>`).join('');
+    main.innerHTML = `<div class="wrap">
+      <div class="center col"><div class="moonbig">🐺</div><h1>狼人殺 <small class="en">Killer</small></h1>
+      <p class="muted">${bi('一部 iPad 做主持，4 至 12 人', 'One iPad hosts, 4 to 12 players')}</p></div>
+      ${canResume ? `<button class="primary big" data-a="resume">${bi('▶ 繼續上一局', 'Continue last game')}</button>` : ''}
+      <div class="panel col"><div class="row spread"><b>${bi('幾多人玩？', 'How many players?')}</b>
+        <div class="stepper"><button class="icon" data-a="n-">−</button><span class="num">${prefs.n}</span><button class="icon" data-a="n+">＋</button></div></div>
+        <details ${prefs.names.some(x => x) ? 'open' : ''}><summary>${bi('玩家名（可以唔填）', 'Player names (optional)')}</summary><div class="names">${names.join('')}</div>
+        <p class="muted" style="margin-top:6px">${bi('照圍枱坐嘅次序填，1號坐落去，順時針數。', 'Fill in around the table: player 1, then clockwise.')}</p></details></div>
+      <div class="panel col"><div class="row spread"><b>${bi('電腦玩家', 'Computer players')}</b>
+        <div class="stepper"><button class="icon" data-a="b-">−</button><span class="num">${Math.min(prefs.bots, prefs.n - 1)}</span><button class="icon" data-a="b+">＋</button></div></div>
+        ${prefs.bots ? `<div class="seg"><button class="${prefs.botLevel === 1 ? 'on' : ''}" data-a="blvl" data-v="1">🙂 簡單<small class="en">Easy</small></button><button class="${prefs.botLevel === 2 ? 'on' : ''}" data-a="blvl" data-v="2">🧠 進階<small class="en">Advanced</small></button></div>
+        <p class="muted">${bi(`真人坐 1 至 ${prefs.n - Math.min(prefs.bots, prefs.n - 1)} 號，電腦坐後面。電腦夜晚自己行動，日頭會發言同投票。${prefs.botLevel === 2 ? '進階電腦會跳預言家、信邊個、懷疑邊個都有根據，狼人仲識扮預言家。' : '簡單電腦多數靠估。'}`, `People sit in seats 1 to ${prefs.n - Math.min(prefs.bots, prefs.n - 1)}; computers take the rest. They act at night, speak and vote by day. ${prefs.botLevel === 2 ? 'Advanced ones reason from claims and results, and their wolves can bluff as Seer.' : 'Easy ones mostly guess.'}`)}</p>` : `<p class="muted">${bi('人唔夠？加電腦玩家一齊玩。', 'Short of people? Add computer players.')}</p>`}</div>
+      <div class="panel col"><b>${bi('邊個做主持？', 'Who hosts?')}</b>
+        <div class="seg"><button class="${prefs.mode === 'app' ? 'on' : ''}" data-a="mode" data-v="app">📱 iPad 主持<small class="en">The iPad hosts</small></button>
+        <button class="${prefs.mode === 'host' ? 'on' : ''}" data-a="mode" data-v="host">🧑‍⚖️ 一個人做主持<small class="en">A person hosts (not playing)</small></button></div>
+        ${prefs.mode === 'app' ? `<b>${bi('夜晚點玩？', 'How do nights work?')}</b>
+        <div class="seg"><button class="${prefs.style === 'centre' ? 'on' : ''}" data-a="style" data-v="centre">🌙 iPad 放中間，叫到先睜眼<small class="en">iPad in the middle, eyes closed</small></button>
+        <button class="${prefs.style === 'pass' ? 'on' : ''}" data-a="style" data-v="pass">🔁 輪流傳 iPad<small class="en">Pass the iPad round</small></button></div>
+        <p class="muted">${prefs.style === 'centre' ? bi('同真主持一樣：iPad 讀口令，被叫到嘅角色睜眼，喺 iPad 撳。', 'Like a real host: the iPad calls each role, who opens their eyes and taps.') : bi('唔使閉眼：每晚 iPad 傳一圈，每人都撳一次，冇人知邊個有技能。', 'No eyes closed: the iPad goes round each night and everyone taps, so nobody can tell who has a power.')}</p>`
+        : `<p class="muted">${bi('主持唔玩，拎住 iPad：睇晒所有身份，跟住螢幕讀口令，撳低每晚發生咩事。', 'The host does not play: sees every role, reads the script on screen and taps what happens.')}</p>
+        <div class="rule"><span class="t">${bi('iPad 幫主持讀口令', 'iPad reads the script aloud')}</span><div class="seg"><button class="${prefs.hostRead ? 'on' : ''}" data-a="hostread" data-v="1">${bi('讀', 'Yes')}</button><button class="${!prefs.hostRead ? 'on' : ''}" data-a="hostread" data-v="0">${bi('主持自己讀', 'Host reads')}</button></div></div>`}
+      </div>
+      <div class="panel col"><div class="row spread"><b>${bi('角色', 'Roles')}</b><span class="row"><button data-a="rinfo">${bi('⚖️ 點解咁配？', 'Why this mix?')}</button>${prefs.custom[prefs.n] ? `<button data-a="rreset">${bi('用建議配置', 'Use recommended')}</button>` : ''}</span></div>
+        <div class="roles">${roleBoxes}</div>
+        ${badMsg ? `<p class="warn">${bi(badMsg[0], badMsg[1])}</p>` : `<p class="muted">${bi(prefs.custom[prefs.n] ? '自訂配置' : `${prefs.n} 人建議配置`, prefs.custom[prefs.n] ? 'Custom mix' : `Recommended for ${prefs.n}`)}</p>`}</div>
+      <div class="panel col"><b>${bi('討論方式', 'How to talk')}</b>
+        <div class="seg"><button class="${prefs.talk === 'free' ? 'on' : ''}" data-a="talk" data-v="free">${bi('自由討論', 'Free talk')}</button><button class="${prefs.talk === 'turns' ? 'on' : ''}" data-a="talk" data-v="turns">${bi('輪流發言', 'Take turns')}</button></div>
+        ${prefs.talk === 'free' ? `<div class="rule"><span class="t">${bi('每日討論時間', 'Talk time each day')}</span><div class="seg">${[3, 5, 8, 12].map(m => `<button class="${prefs.freeSec === m * 60 ? 'on' : ''}" data-a="free" data-v="${m * 60}">${m} 分鐘<small class="en">${m} min</small></button>`).join('')}</div></div>`
+        : `<div class="rule"><span class="t">${bi('每人發言時間', 'Time per speaker')}</span><div class="seg">${[30, 45, 60, 90].map(s => `<button class="${prefs.turnSec === s ? 'on' : ''}" data-a="turn" data-v="${s}">${s} 秒<small class="en">${s} s</small></button>`).join('')}</div></div>`}
+        <div class="rule"><span class="t">${bi('遺言時間', 'Last words time')}</span><div class="seg">${[30, 60, 90].map(s => `<button class="${prefs.wordsSec === s ? 'on' : ''}" data-a="words" data-v="${s}">${s} 秒<small class="en">${s} s</small></button>`).join('')}</div></div></div>
+      <div class="panel col"><b>${bi('語音', 'Voice')}</b><div class="seg">${voiceSeg()}</div>
+        ${prefs.mode === 'app' && prefs.style === 'centre' && prefs.voice === 'off' ? `<p class="warn">${bi('iPad 放中間要開聲，開始時會用廣東話。', 'Eyes-closed nights need sound: Cantonese will be used.')}</p>` : ''}</div>
+      <details class="panel"><summary>${bi('家規', 'House rules')}</summary>${ruleRows}
+        <div class="row" style="margin-top:8px"><button data-a="rulesreset">${bi('用返標準家規', 'Standard rules')}</button></div></details>
+      <div class="row"><button data-a="rules">${bi('📖 玩法', 'How to play')}</button><button class="primary big" data-a="start" ${bad ? 'disabled' : ''}>${bi('開始派身份', 'Deal the roles')}</button></div>
+    </div>`;
+  }
+  function voiceSeg() {
+    return [['yue', '廣東話', 'Cantonese'], ['en', 'English', 'English'], ['both', '兩種都講', 'Both'], ['off', '關', 'Off']]
+      .map(([v, zh, en]) => `<button class="${prefs.voice === v ? 'on' : ''}" data-a="voice" data-v="${v}">${zh}<small class="en">${en}</small></button>`).join('');
+  }
+  function startGame(sameRoles) {
+    const n = prefs.n;
+    if (prefs.mode === 'app' && prefs.style === 'centre' && prefs.voice === 'off') { prefs.voice = 'yue'; savePrefs(); }
+    const nb = Math.min(prefs.bots, n - 1), nh = n - nb;
+    const names = []; for (let i = 0; i < n; i++) names.push(i < nh ? (prefs.names[i] || '').trim() : '電腦' + (i - nh + 1));
+    G = KL.newGame({ n, counts: prefs.custom[n] || null, rules: effRules(), names, mode: prefs.mode, style: prefs.style, seed: (Math.random() * 2 ** 31) | 0, bots: { count: nb, level: prefs.botLevel } });
+    U = { dealStage: 'hand' }; flow++; stopTimer(); stopVoice(); save();
+    say(['welcome', 'deal_start']).then(() => { if (G.phase === 'deal' && U.dealStage === 'hand') say(['pass_to', 'seat_' + G.dealList[G.dealIdx]]); });
+    render();
+  }
+
+  // ---------- deal ----------
+  function renderDeal() {
+    setTheme('night');
+    const s = G.dealList[G.dealIdx];
+    setPhase('派身份', 'Roles');
+    if (U.dealStage === 'card') {
+      main.innerHTML = `<div class="wrap center"><h2>${seatName(s)}</h2>${roleCard(G.players[s - 1])}
+        <p class="muted">${bi('撳住張卡睇，放手就收埋。', 'Hold to look, let go to hide.')}</p>
+        <button class="primary big" data-a="dealnext" ${U.seen ? '' : 'disabled'}>${G.dealIdx < G.dealList.length - 1 ? bi('睇完，交俾下一位', 'Done, pass it on') : bi('睇完', 'Done')}</button></div>`;
+      bindCard();
+      return;
+    }
+    main.innerHTML = `<div class="wrap center"><p class="lead muted">${bi(`第 ${G.dealIdx + 1} / ${G.dealList.length} 位`, `${G.dealIdx + 1} of ${G.dealList.length}`)}</p>
+      <h1>${bi('請將 iPad 交俾', 'Pass the iPad to')}</h1><div class="huge">${seatName(s)}</div>
+      <p class="muted">${bi('其他人唔好睇。', 'Everyone else, look away.')}</p>
+      <button class="primary big" data-a="iam">${bi(`我係 ${seatName(s)}`, `I am ${seatEn(s)}`)}</button></div>`;
+  }
+  function bindCard() {
+    const c = document.getElementById('card'); if (!c) return;
+    const on = e => { e.preventDefault(); c.classList.add('show'); if (!U.seen) { U.seen = true; setTimeout(() => { const b = main.querySelector('[data-a="dealnext"]'); if (b) b.disabled = false; }, 600); } };
+    const off = () => c.classList.remove('show');
+    c.addEventListener('pointerdown', on); c.addEventListener('pointerup', off); c.addEventListener('pointerleave', off); c.addEventListener('pointercancel', off);
+    c.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  // ---------- night intro ----------
+  function renderNightIntro() {
+    setTheme('night'); setPhase(`第 ${G.day} 晚`, `Night ${G.day}`);
+    let txt;
+    if (G.style === 'centre') txt = bi('將 iPad 放喺枱中間。撳「開始入夜」之後，所有人閉眼，聽 iPad 叫你先睜眼。', 'Put the iPad in the middle. After you tap Start, everyone closes their eyes. Open them only when the iPad calls your role.');
+    else if (G.style === 'pass') txt = bi('今晚 iPad 會傳一圈，每人輪流撳。', 'Tonight the iPad goes round and everyone takes a turn.');
+    else txt = bi('主持：準備好就開始讀口令。', 'Host: start the script when ready.');
+    main.innerHTML = `<div class="wrap center"><div class="moonbig">🌙</div><h1>${bi(`第 ${G.day} 晚`, `Night ${G.day}`)}</h1>
+      <p class="lead">${txt}</p>${godPanel()}
+      <button class="primary big" data-a="nightgo">${bi('開始入夜', 'Start the night')}</button></div>`;
+    if (!U.introSaid || U.introSaid !== G.day) {
+      U.introSaid = G.day;
+      if (G.day === 1) say(G.style === 'centre' ? ['deal_done', 'place_centre', 'ready_night'] : isHost() ? ['deal_done', 'host_ready'] : ['deal_done', 'ready_night']);
+    }
+  }
+  function nightGo() {
+    U.introDay = G.day; const my = ++flow;
+    if (G.style === 'pass') {
+      U.pass = { stage: 'hand' }; render();
+      say([G.day === 1 ? 'night_fall' : 'night_n', 'pass_night_intro']).then(() => { if (my === flow) passAnnounce(); });
+      return;
+    }
+    U.step = null; setTheme('night dark');
+    main.innerHTML = `<div class="wrap center"><div class="moonbig">🌙</div><h1>${bi('天黑請閉眼', 'Close your eyes')}</h1></div>`;
+    const keys = [G.day === 1 ? 'night_fall' : 'night_n'];
+    if (!isHost() || prefs.hostRead) say(keys).then(() => wait(isHost() ? 300 : 2500)).then(() => { if (my === flow) enterStep(); });
+    else enterStep();
+  }
+
+  // ---------- night: iPad in the middle / host ----------
+  const WAKE = { guard: 'guard_wake', wolf: 'wolf_wake', witch: 'witch_wake', seer: 'seer_wake' };
+  const ASK = { guard: 'guard_ask', wolf: 'wolf_ask', witch: 'witch_ask', seer: 'seer_ask' };
+  const SLEEP = { guard: 'guard_sleep', wolf: 'wolf_sleep', witch: 'witch_sleep', seer: 'seer_sleep' };
+  const hostSays = () => !isHost() || prefs.hostRead;
+  function stepKeys(st) {
+    if (st.role === 'wolf') return [G.day === 1 ? 'wolf_wake_first' : 'wolf_wake', KL.killAllowed(G) ? 'wolf_ask' : 'wolf_first_nokill'];
+    return [WAKE[st.role], ASK[st.role]];
+  }
+  function enterStep() {
+    if (G.phase !== 'night') return afterNight();
+    const st = KL.currentStep(G);
+    const my = ++flow;
+    const live = G.players.filter(p => p.role === st.role && p.alive);
+    const allBots = st.active && live.every(p => p.bot);
+    U.step = { idx: G.stepIdx, stage: st.active && !allBots ? 'act' : 'fake', t0: Date.now(), sel: null, save: false, poison: null, bot: allBots };
+    if (allBots) { const a = KLBOT.nightAction(G, st.role, live[0].seat); doAct(st.role, a, live[0].seat); U.step.botAct = a; save(); }
+    if (st.role === 'wolf' && !allBots && live.some(p => p.bot)) U.step.hint = KLBOT.wolfSuggestion(G);
+    render();
+    const keys = stepKeys(st);
+    if (isHost()) { if (prefs.hostRead) say(keys); return; }
+    if (st.active) say(keys);
+    else say(keys).then(() => wait(rnd(7000, 11000))).then(() => { if (my === flow) sleepStep(); });
+  }
+  function sleepStep() {
+    const st = KL.currentStep(G); const my = ++flow;
+    U.step.stage = 'sleep'; render();
+    const minMs = 11000, spent = Date.now() - U.step.t0;
+    const after = () => { if (my !== flow) return; KL.stepDone(G); save(); if (G.phase === 'night') enterStep(); else afterNight(); };
+    if (isHost()) { if (prefs.hostRead) say(SLEEP[st.role]).then(after); else after(); return; }
+    wait(Math.max(0, minMs - spent)).then(() => say(SLEEP[st.role])).then(() => wait(1800)).then(after);
+  }
+  function renderStep() {
+    const st = KL.currentStep(G); const S = U.step;
+    if (!S || S.idx !== G.stepIdx) { enterStep(); return; }
+    const r = ROLE[st.role];
+    setPhase(`第 ${G.day} 晚 · ${r.zh}`, `Night ${G.day} · ${r.en}`);
+    if (S.stage === 'sleep' || (S.stage === 'fake' && !isHost())) {
+      setTheme('night dark');
+      main.innerHTML = `<div class="wrap center"><div class="moonbig">🌙</div><p class="lead muted">${bi('閉眼中…', 'Eyes closed…')}</p></div>`;
+      return;
+    }
+    setTheme('night');
+    const host = isHost();
+    const holders = G.players.filter(p => p.role === st.role);
+    let head = `<h2>${r.ic} ${r.zh}<small class="en">${r.en}</small></h2>`;
+    if (host) {
+      const script = stepKeys(st).map(k => KL_LINES[k][0]).join('');
+      head += `<div class="script">📣 ${script}</div><p class="who">${bi('呢個角色：' + holders.map(p => seatName(p.seat) + (p.alive ? '' : '（出局）')).join('、'), 'Held by: ' + holders.map(p => p.seat + (p.alive ? '' : ' (out)')).join(', '))}</p>`;
+      if (S.stage === 'fake') {
+        const ba = S.botAct;
+        const what = !ba ? '' : st.role === 'witch' ? (ba.save ? '用解藥救人' : ba.poison ? `毒 ${ba.poison}號` : '唔用藥') : st.role === 'seer' ? `驗 ${ba.target}號（${G.night.result === 'wolf' ? '狼人' : '好人'}）` : ba.target ? `${ba.target}號` : '冇揀人';
+        main.innerHTML = `<div class="wrap center">${head}<p class="lead">${S.bot ? bi(`電腦玩家揀咗：${what}。照樣讀口令，等幾秒先撳下一步。`, 'The computer has chosen. Read the call anyway and wait a few seconds.') : bi('呢個角色已經出局。照樣讀口令，等幾秒先撳下一步，咁大家就唔知佢出咗局。', 'This role is out. Read the call anyway and wait a few seconds, so nobody can tell.')}</p>
+          <button class="primary big" data-a="sleep">${bi('下一步', 'Next')}</button></div>`;
+        return;
+      }
+    }
+    let body = '';
+    if (S.stage === 'result') {
+      const res = G.night.result;
+      body = `<div class="result ${res}">${seatName(G.night.check)}：${res === 'wolf' ? '🐺 狼人' : '👍 好人'}<small class="en">${res === 'wolf' ? 'Wolf' : 'Good'}</small></div>
+        ${host ? `<p class="lead">${bi('向預言家做手勢：👍 好人，👎 狼人。', 'Show the Seer: thumbs up for good, thumbs down for a wolf.')}</p>` : ''}
+        <button class="primary big" data-a="sleep">${bi('記住咗', 'Got it')}</button>`;
+    } else if (st.role === 'guard') {
+      body = `${seatsHTML({ pick: 'sel', sel: S.sel, show: 'all', disable: s => s === G.guardLast })}
+        ${G.guardLast ? `<p class="muted">${bi(`${G.guardLast}號上晚守過，今晚唔守得。`, `${seatEn(G.guardLast)} was protected last night.`)}</p>` : ''}
+        <div class="row"><button data-a="nobody">${bi('今晚唔守', 'No one')}</button><button class="primary big" data-a="confirm" ${S.sel ? '' : 'disabled'}>${bi('確定', 'Confirm')}</button></div>`;
+    } else if (st.role === 'wolf') {
+      if (!KL.killAllowed(G)) body = `<p class="lead">${bi('第一晚唔殺人。互相認住隊友，然後撳認完。', 'No kill on night 1. Find each other, then tap Done.')}</p><button class="primary big" data-a="wolfdone">${bi('認完', 'Done')}</button>`;
+      else body = `${S.hint ? `<p class="lead">${bi(`🤖 電腦隊友建議殺：${seatName(S.hint)}`, `Computer teammate suggests ${seatEn(S.hint)}`)}</p>` : ''}${seatsHTML({ pick: 'sel', sel: S.sel, show: 'all', extra: host ? godTag : null })}
+        <div class="row"><button data-a="nobody">${bi('今晚唔殺', 'No kill')}</button><button class="primary big" data-a="confirm" ${S.sel ? '' : 'disabled'}>${bi('確定', 'Confirm')}</button></div>`;
+    } else if (st.role === 'witch') body = witchHTML(S);
+    else if (st.role === 'seer') {
+      const me = holders.find(p => p.alive);
+      body = `${seatsHTML({ pick: 'sel', sel: S.sel, show: 'all', disable: s => me && s === me.seat, extra: host ? godTag : null })}
+        <div class="row"><button class="primary big" data-a="confirm" ${S.sel ? '' : 'disabled'}>${bi('驗佢', 'Check')}</button></div>`;
+    }
+    main.innerHTML = `<div class="wrap center">${head}${body}${host ? godPanel() : ''}</div>`;
+  }
+  function witchHTML(S) {
+    const w = KL.witchView(G);
+    let victim;
+    if (w.victim === 'hidden') victim = bi('解藥已經用咗，今晚唔話你知邊個俾人殺。', 'Your potion is used, so you are not told who was attacked.');
+    else if (w.victim == null) victim = bi('今晚冇人俾狼人殺。', 'Nobody was attacked tonight.');
+    else victim = bi(`今晚俾狼人殺嘅係：${seatName(w.victim)}`, `Tonight the wolves attacked ${seatEn(w.victim)}.`);
+    const blockPoison = S.save && !w.both;
+    return `<p class="lead">${victim}</p>
+      <div class="row">${w.victim !== 'hidden' && w.victim != null ? `<button class="${S.save ? 'primary' : ''}" data-a="wsave" ${w.canSave ? '' : 'disabled'}>${S.save ? '✅ ' : ''}${bi('用解藥救佢', 'Use the potion')}</button>` : ''}
+      ${w.victim != null && w.victim !== 'hidden' && !w.canSave && G.potions.save ? `<span class="muted">${bi('（唔可以自救）', '(cannot save yourself)')}</span>` : ''}</div>
+      ${w.canPoison ? `<p><b>${bi('毒藥：揀一個人毒（可以唔用）', 'Poison: pick a player (optional)')}</b></p>${blockPoison ? `<p class="muted">${bi('一晚只可以用一支藥。', 'One potion a night.')}</p>` : seatsHTML({ pick: 'wpoison', sel: S.poison, show: 'all', extra: isHost() ? godTag : null })}` : `<p class="muted">${bi('毒藥已經用咗。', 'Your poison is used.')}</p>`}
+      <div class="row"><button class="primary big" data-a="wdone">${S.save || S.poison ? bi('確定', 'Confirm') : bi('今晚唔用藥', 'Use nothing')}</button></div>`;
+  }
+  function doAct(role, payload, seat) {
+    try { return KL.act(G, role, payload, seat); } catch (e) { toast('⚠️ ' + e.message); return false; }
+  }
+  function afterNight() {
+    save(); flow++; U.step = null; U.pass = null; U.dawnSaid = false;
+    render();
+  }
+
+  // ---------- night: pass the iPad ----------
+  function passAnnounce() { const s = KL.passSeat(G); if (s) say(['pass_to', 'seat_' + s]); }
+  // computers act at the start of each pass round; with no people left to pass to, the round ends at once
+  function passBots() {
+    let guard = 0;
+    while (G.phase === 'night' && guard++ < 5) {
+      const key = G.day + G.passRound;
+      if (G.passIdx === 0 && G.botKey !== key) {
+        G.botKey = key;
+        const humanWolf = KL.alive(G).some(q => q.role === 'wolf' && !q.bot);
+        for (const p of KL.alive(G)) if (p.bot) {
+          if (G.passRound === 'A' && ['guard', 'seer', 'wolf'].includes(p.role)) doAct(p.role, Object.assign(KLBOT.nightAction(G, p.role, p.seat), p.role === 'wolf' && !humanWolf ? { final: true } : {}), p.seat);
+          if (G.passRound === 'B' && p.role === 'witch') doAct('witch', KLBOT.nightAction(G, 'witch', p.seat), p.seat);
+        }
+        save();
+      }
+      if (G.passOrder.length) return;
+      KL.passCheckEnd(G); save();
+    }
+    if (G.phase !== 'night') afterNight();
+  }
+  function renderPass() {
+    setTheme('night');
+    passBots(); if (G.phase !== 'night') return;
+    const s = KL.passSeat(G);
+    if (!U.pass) U.pass = { stage: 'hand' };
+    const P = U.pass;
+    setPhase(`第 ${G.day} 晚 · ${G.passRound === 'B' ? '第二輪' : '第一輪'}`, `Night ${G.day} · round ${G.passRound === 'B' ? 2 : 1}`);
+    if (P.stage === 'hand') {
+      main.innerHTML = `<div class="wrap center"><p class="lead muted">${bi(`${G.passRound === 'B' ? '第二輪' : '第一輪'} · 第 ${G.passIdx + 1} / ${G.passOrder.length} 位`, `Round ${G.passRound === 'B' ? 2 : 1} · ${G.passIdx + 1} of ${G.passOrder.length}`)}</p>
+        <h1>${bi('請將 iPad 交俾', 'Pass the iPad to')}</h1><div class="huge">${seatName(s)}</div><p class="muted">${bi('其他人唔好睇。', 'Everyone else, look away.')}</p>
+        <button class="primary big" data-a="passiam">${bi(`我係 ${seatName(s)}`, `I am ${seatEn(s)}`)}</button></div>`;
+      return;
+    }
+    const task = KL.passTask(G, s);
+    const p = G.players[s - 1];
+    let body = '', title = '';
+    const hide = `<button data-a="passhide">${bi('🙈 收埋', 'Hide')}</button>`;
+    if (P.stage === 'done') {
+      body = (P.result ? `<div class="result ${P.result}">${seatName(P.check)}：${P.result === 'wolf' ? '🐺 狼人' : '👍 好人'}<small class="en">${P.result === 'wolf' ? 'Wolf' : 'Good'}</small></div>` : `<p class="lead">${bi('收到。', 'Got it.')}</p>`) +
+        `<button class="primary big" data-a="passnext">${bi('完成，交俾下一位', 'Done, pass it on')}</button>`;
+    } else if (task === 'guard') {
+      title = bi('🛡️ 守衛：今晚守邊個？', 'Guard: protect whom?');
+      body = `${seatsHTML({ pick: 'psel', sel: P.sel, show: 'all', disable: x => x === G.guardLast })}<div class="row">${hide}<button data-a="pnobody">${bi('唔守', 'No one')}</button><button class="primary big" data-a="pconfirm" ${P.sel ? '' : 'disabled'}>${bi('確定', 'Confirm')}</button></div>`;
+    } else if (task === 'wolf') {
+      const mates = G.players.filter(q => q.role === 'wolf' && q.alive && q.seat !== s);
+      const picks = G.night.wolfPicks;
+      const last = KL.lastWolfInPass(G) === s;
+      const tally = KL.wolfTally(G);
+      if (P.sel === undefined && last) { let best = null, bc = 0; for (const k in tally) if (tally[k] > bc) { bc = tally[k]; best = k === 'none' ? null : +k; } P.sel = best || null; }
+      title = bi('🐺 狼人', 'Wolf');
+      const mateTxt = mates.length ? mates.map(m => `${seatName(m.seat)}${m.seat in picks ? `：${picks[m.seat] == null ? '唔殺' : '想殺 ' + picks[m.seat] + '號'}` : '：未揀'}`).join('<br>') : '你係唯一一隻狼。';
+      if (P.sel === undefined && !last) P.sel = null;
+      if (!KL.killAllowed(G)) body = `<div class="panel">${bi('隊友', 'Teammates')}<br>${mateTxt}</div><p class="lead">${bi('第一晚唔殺人，認住隊友。', 'No kill on night 1. Remember your teammates.')}</p><div class="row">${hide}<button class="primary big" data-a="pwolf0">${bi('知道', 'OK')}</button></div>`;
+      else body = `<div class="panel lead">${bi('隊友', 'Teammates')}<br>${mateTxt}</div>
+        <p class="lead">${last ? bi('你係最後一隻狼：你揀嘅就係今晚嘅目標。', 'You are the last wolf to act: your pick is final.') : bi('揀你想殺嘅人，後面嘅隊友會見到。', 'Pick who to take out. Teammates after you will see it.')}</p>
+        ${seatsHTML({ pick: 'psel', sel: P.sel, show: 'all' })}<div class="row">${hide}<button data-a="pnobody">${bi('唔殺', 'No kill')}</button><button class="primary big" data-a="pconfirm" ${P.sel ? '' : 'disabled'}>${bi('確定', 'Confirm')}</button></div>`;
+    } else if (task === 'seer') {
+      title = bi('🔮 預言家：今晚驗邊個？', 'Seer: check whom?');
+      body = `${seatsHTML({ pick: 'psel', sel: P.sel, show: 'all', disable: x => x === s })}<div class="row">${hide}<button class="primary big" data-a="pconfirm" ${P.sel ? '' : 'disabled'}>${bi('驗佢', 'Check')}</button></div>`;
+    } else if (task === 'witch') {
+      title = bi('🧪 女巫', 'Witch');
+      if (!U.step || U.step.passSeat !== s) U.step = { passSeat: s, save: false, poison: null };
+      body = witchHTML(U.step) + `<div class="row">${hide}</div>`;
+    } else if (task === 'wait') {
+      title = bi('今輪你冇嘢做', 'Nothing for you this round');
+      body = `<p class="lead">${bi('等幾秒，再撳完成。', 'Wait a moment, then tap Done.')}</p><button class="primary big" data-a="passnext" id="waitBtn" disabled>${bi('完成，交俾下一位', 'Done, pass it on')}</button>`;
+      setTimeout(() => { const b = document.getElementById('waitBtn'); if (b) b.disabled = false; }, 2500);
+    } else {
+      title = bi('揀一個你最懷疑嘅人', 'Pick the player you suspect most');
+      body = `<p class="muted">${bi('（只係掩護，唔會影響遊戲。）', '(Only for cover. It changes nothing.)')}</p>${seatsHTML({ pick: 'psel', sel: P.sel, show: 'all', disable: x => x === s })}
+        <div class="row">${hide}<button class="primary big" data-a="pdummy" ${P.sel ? '' : 'disabled'}>${bi('確定', 'Confirm')}</button></div>`;
+    }
+    main.innerHTML = `<div class="wrap center"><h2>${seatName(s)}</h2>${title ? `<h2>${title}</h2>` : ''}${body}</div>`;
+    armIdle();
+  }
+  let idleT = null;
+  function armIdle() { clearTimeout(idleT); idleT = setTimeout(() => { if (U.pass && U.pass.stage !== 'hand' && G.phase === 'night') { U.pass = { stage: 'hand' }; U.step = null; render(); } }, 45000); }
+  function passNext() {
+    clearTimeout(idleT);
+    U.pass = { stage: 'hand' }; U.step = null;
+    KL.passDone(G); save();
+    if (G.phase === 'night') passBots();
+    if (G.phase !== 'night') { say('pass_all_done'); return afterNight(); }
+    render();
+    if (G.passIdx === 0 && G.passRound === 'B') say(['pass_round_two']).then(passAnnounce); else passAnnounce();
+  }
+
+  // ---------- dawn ----------
+  function renderDawn() {
+    setTheme('day'); setPhase(`第 ${G.day} 日 · 天光`, `Day ${G.day} · Morning`);
+    const ds = G.batch.deaths;
+    main.innerHTML = `<div class="wrap center"><div class="moonbig">🌅</div><h1>${bi('天光喇', 'Morning')}</h1>
+      ${ds.length ? `<p class="lead">${bi('琴晚出局：', 'Out last night:')}</p><div class="row">${ds.map(d => `<div class="result wolf" style="font-size:34px">${seatName(d.seat)}${G.rules.flip ? ' ' + ROLE[G.players[d.seat - 1].role].ic : ''}</div>`).join('')}</div>`
+        : `<div class="result good">${bi('平安夜 🕊️', 'A peaceful night')}</div>`}
+      ${isHost() ? `<p class="muted">${bi(nightSummary(), '')}</p>` : ''}
+      <button class="primary big" data-a="dawnok">${bi('繼續', 'Continue')}</button></div>`;
+    if (!U.dawnSaid) {
+      U.dawnSaid = true;
+      const keys = ['dawn'];
+      if (ds.length) { keys.push('died_list', ...seatKeys(ds.map(d => d.seat)), 'died_end'); if (G.rules.flip) ds.forEach(d => keys.push('seat_' + d.seat, 'role_was', 'name_' + G.players[d.seat - 1].role)); }
+      else keys.push('peaceful');
+      if (!isHost() || prefs.hostRead) say(keys);
+    }
+  }
+  function nightSummary() {
+    const e = [...G.log].reverse().find(x => x.t === 'nightResult'); if (!e) return '';
+    return `狼刀 ${e.kill ? e.kill + '號' : '空刀'} · 守 ${e.guard ? e.guard + '號' : '冇'} · 救 ${e.save ? '有' : '冇'} · 毒 ${e.poison ? e.poison + '號' : '冇'} · 驗 ${e.check ? e.check + '號 ' + (e.result === 'wolf' ? '狼' : '好人') : '—'}`;
+  }
+
+  // ---------- skills (Hunter) ----------
+  function renderSkill() {
+    setTheme('day'); setPhase('出局玩家', 'Player out');
+    const s = KL.skillSeat(G);
+    if (!U.skill || U.skill.seat !== s) {
+      U.skill = { seat: s, stage: isHost() ? 'private' : 'hand', sel: null };
+      if (!isHost()) say(['skill_check', 'pass_to', 'seat_' + s]); else if (prefs.hostRead) say('skill_check_host');
+    }
+    const K = U.skill;
+    if (isBot(s)) {
+      main.innerHTML = `<div class="wrap center"><div class="huge">${seatName(s)}</div><p class="lead">${bi('電腦玩家睇緊自己有冇技能…', 'The computer is checking for a power…')}</p></div>`;
+      if (!K.botT) K.botT = setTimeout(() => { if (G.phase === 'skill' && KL.skillSeat(G) === s) skillFinish(KL.canShoot(G, s) ? KLBOT.shoot(G, s) : null); }, 1800);
+      return;
+    }
+    if (K.stage === 'hand') {
+      main.innerHTML = `<div class="wrap center"><h1>${bi('出局嘅玩家，請拎起 iPad', 'Player out, take the iPad')}</h1><div class="huge">${seatName(s)}</div>
+        <p class="muted">${bi('私下睇下自己有冇技能。其他人唔好睇。', 'Check privately whether you have a power. Everyone else, look away.')}</p>
+        <button class="primary big" data-a="skilliam">${bi(`我係 ${seatName(s)}`, `I am ${seatEn(s)}`)}</button></div>`;
+      return;
+    }
+    const can = KL.canShoot(G, s);
+    let body;
+    if (can) body = `<h2>${bi('🏹 你係獵人，可以開槍帶走一個人', 'You are the Hunter: you may shoot one player')}</h2>
+      ${seatsHTML({ pick: 'ksel', sel: K.sel, show: 'all', disable: x => x === s, extra: isHost() ? godTag : null })}
+      <div class="row"><button data-a="kno">${bi('唔開槍', 'Do not shoot')}</button><button class="danger big" data-a="kshoot" ${K.sel ? '' : 'disabled'}>${bi('開槍', 'Shoot')}</button></div>`;
+    else body = `<h2>${isHost() ? bi(`${seatName(s)}冇可以用嘅技能`, 'No power to use') : bi('你冇可以用嘅技能', 'You have no power to use')}</h2>
+      ${isHost() && G.players[s - 1].role === 'hunter' ? `<p class="muted">${bi('獵人俾毒死，開唔到槍。', 'A poisoned Hunter cannot shoot.')}</p>` : ''}
+      <button class="primary big" data-a="kno">${isHost() ? bi('繼續', 'Continue') : bi('完成，放返 iPad', 'Done, put the iPad back')}</button>`;
+    main.innerHTML = `<div class="wrap center">${isHost() ? '' : `<h2>${seatName(s)}</h2>`}${body}${godPanel()}</div>`;
+  }
+  function skillFinish(target) {
+    const s = U.skill.seat;
+    try { KL.skillDone(G, target); } catch (e) { toast('⚠️ ' + e.message); return; }
+    U.skill = null; save();
+    if (target) {
+      const keys = ['hunter_shot', 'seat_' + target];
+      if (G.rules.flip) keys.push('role_was', 'name_' + G.players[target - 1].role);
+      announce({ icon: '🏹', zh: `獵人開槍，帶走咗 ${seatName(target)}`, en: `The Hunter shoots ${seatEn(target)}`, keys, flip: target });
+    } else {
+      if (!isHost() || prefs.hostRead) say('skill_none');
+      afterPhaseChange();
+    }
+  }
+
+  // ---------- announcements ----------
+  function announce(a) { U.announce = a; render(); if (!isHost() || prefs.hostRead) say(a.keys); }
+  function renderAnnounce() {
+    const a = U.announce;
+    setTheme(a.night ? 'night' : 'day');
+    main.innerHTML = `<div class="wrap center"><div class="moonbig">${a.icon}</div><h1>${bi(a.zh, a.en)}</h1>
+      ${a.flip && G.rules.flip ? `<p class="lead">${bi('身份：' + ROLE[G.players[a.flip - 1].role].zh, 'Role: ' + ROLE[G.players[a.flip - 1].role].en)}</p>` : ''}
+      <button class="primary big" data-a="annok">${bi('繼續', 'Continue')}</button></div>`;
+  }
+  function afterPhaseChange() {
+    U.announce = null; U.wordsSaid = null; U.talk = null; U.vote = null; stopTimer();
+    if (G.phase === 'end') { U.endSaid = false; }
+    render();
+  }
+
+  // ---------- last words ----------
+  function renderWords() {
+    setTheme('day'); setPhase('遺言', 'Last words');
+    const s = G.wordsQueue[0];
+    if (U.wordsSaid !== s + ':' + G.wordsQueue.length) {
+      U.wordsSaid = s + ':' + G.wordsQueue.length;
+      startTimer(prefs.wordsSec, null);
+      if (isBot(s)) { U.botWords = KLBOT.statement(G, s, { last: true }); logTalk(U.botWords); say(U.botWords.keys); stopTimer(); }
+      else { U.botWords = null; if (!isHost() || prefs.hostRead) say(['seat_' + s, 'last_words']); }
+    }
+    main.innerHTML = `<div class="wrap center"><h1>${bi('遺言', 'Last words')}</h1><div class="huge">${seatName(s)}</div>${U.botWords ? botLine(U.botWords) : timerHTML()}
+      <button class="primary big" data-a="wordsdone">${bi('講完', 'Finished')}</button></div>`;
+  }
+
+  // ---------- discussion ----------
+  function renderDiscuss() {
+    setTheme('day'); setPhase(`第 ${G.day} 日 · 討論`, `Day ${G.day} · Talk`);
+    if (!U.talk || U.talk.day !== G.day || U.talk.kind !== 'discuss') {
+      U.talk = { day: G.day, kind: 'discuss', idx: 0 };
+      if (prefs.talk === 'free') {
+        startTimer(prefs.freeSec, null);
+        const bots = G.speakers.filter(isBot).map(x => KLBOT.statement(G, x));
+        bots.forEach(b => { if (b.claim) KL.addClaim(G, b.claim); logTalk(b); }); save();
+        t0Bots(bots);
+        const keys = G.day === 1 ? ['remind_quiet'] : [];
+        if (bots.length) keys.push('bots_talk', ...bots.flatMap(b => b.keys));
+        keys.push('discuss_free');
+        if (!isHost() || prefs.hostRead || bots.length) say(keys);
+      } else { startTimer(prefs.turnSec, null); if (!isHost() || prefs.hostRead) say(['discuss_turns']); speakerStart(); }
+    }
+    const t = U.talk;
+    let body;
+    if (prefs.talk === 'free') body = `<p class="lead">${bi('自由討論：講下你懷疑邊個，點解。', 'Free talk: who do you suspect, and why?')}</p>${(U.talk.bots || []).map(botLine).join('')}${timerHTML()}`;
+    else {
+      const s = G.speakers[t.idx];
+      body = `<div class="order">${G.speakers.map((x, i) => `<span class="${i === t.idx ? 'now' : i < t.idx ? 'done' : ''}">${x}號</span>`).join('')}</div>
+        <p class="lead">${bi('而家發言：', 'Speaking now:')}</p><div class="huge">${s ? seatName(s) : '—'}</div>${t.bot ? botLine(t.bot) : ''}${timerHTML()}
+        ${t.idx < G.speakers.length - 1 ? `<button class="big" data-a="nextspk">${bi('下一位 ▶', 'Next speaker')}</button>` : ''}`;
+    }
+    main.innerHTML = `<div class="wrap center">${body}
+      ${seatsHTML({ show: 'all', speaking: prefs.talk === 'turns' ? G.speakers[t.idx] : null, extra: isHost() ? godTag : null })}
+      <div class="row">${claimBtn()}<button class="danger" data-a="explode">${bi('🐺 狼人自爆', 'A wolf reveals')}</button><button class="primary big" data-a="tovote">${bi('開始投票', 'Go to the vote')}</button></div>
+      ${godPanel()}</div>`;
+  }
+  function nextSpeaker() {
+    const t = U.talk; if (!t) return;
+    if (t.idx < G.speakers.length - 1) { t.idx++; startTimer(prefs.turnSec, null); speakerStart(true); render(); }
+  }
+  // a speaker's turn: a person gets the timer; a computer says its piece, then the turn moves on
+  function speakerStart(urgent) {
+    const t = U.talk, s = G.speakers[t.idx];
+    t.bot = null;
+    if (isBot(s)) {
+      t.bot = KLBOT.statement(G, s, { pressure: t.kind === 'pk' }); if (t.bot.claim) KL.addClaim(G, t.bot.claim); logTalk(t.bot); save();
+      stopTimer(); const my = ++flow, idx = t.idx, kind = t.kind;
+      say(t.bot.keys, { urgent }).then(() => wait(1500)).then(() => { if (my === flow && U.talk === t && t.idx === idx && t.kind === kind && t.idx < G.speakers.length - 1) nextSpeaker(); });
+    } else if (!isHost() || prefs.hostRead) say(['seat_' + s, 'speak_now'], { urgent });
+  }
+  function t0Bots(bots) { U.talk.bots = bots; }
+  function logTalk(b) { G.talk.push({ day: G.day, seat: b.seat, zh: b.zh, en: b.en }); }
+  function botLine(b) { return `<div class="panel" style="text-align:left;width:100%"><b>🤖 ${esc(b.zh)}</b><br><span class="muted">${esc(b.en)}</span></div>`; }
+  function claimBtn() { return G.players.some(p => p.bot && p.alive) && G.players.some(p => !p.bot && p.alive) ? `<button data-a="claim">${bi('📢 記低真人聲稱', "Note a person's claim")}</button>` : ''; }
+
+  // ---------- PK ----------
+  function renderPk() {
+    setTheme('day'); setPhase('平票 PK', 'Tie');
+    if (!U.talk || U.talk.kind !== 'pk' || U.talk.day !== G.day) {
+      U.talk = { day: G.day, kind: 'pk', idx: 0 }; startTimer(prefs.turnSec, null);
+      if (!isHost() || prefs.hostRead) say(['vote_tie', 'pk_speak']);
+      speakerStart();
+    }
+    const t = U.talk, s = G.speakers[t.idx];
+    main.innerHTML = `<div class="wrap center"><h1>${bi('平票！', 'A tie!')}</h1>
+      <p class="lead">${bi('平票嘅玩家再講一次，之後其他人再投（佢哋自己唔投）。', 'The tied players speak again, then the others vote again (the tied players do not vote).')}</p>
+      <div class="order">${G.speakers.map((x, i) => `<span class="${i === t.idx ? 'now' : i < t.idx ? 'done' : ''}">${x}號</span>`).join('')}</div>
+      <div class="huge">${seatName(s)}</div>${t.bot ? botLine(t.bot) : timerHTML()}
+      <div class="row">${claimBtn()}${t.idx < G.speakers.length - 1 ? `<button class="big" data-a="nextspk">${bi('下一位 ▶', 'Next speaker')}</button>` : ''}
+      <button class="danger" data-a="explode">${bi('🐺 狼人自爆', 'A wolf reveals')}</button><button class="primary big" data-a="pkdone">${bi('再投票', 'Vote again')}</button></div></div>`;
+  }
+
+  // ---------- vote ----------
+  function renderVote() {
+    setTheme('day');
+    const V = G.vote;
+    setPhase(V.round === 2 ? '再投票' : '投票', V.round === 2 ? 'Revote' : 'Vote');
+    if (!U.vote || U.vote.key !== G.day + ':' + V.round) {
+      U.vote = { key: G.day + ':' + V.round, stage: 'count', tally: {} };
+      stopTimer();
+      if (!isHost() || prefs.hostRead) say('vote_ready');
+    }
+    const W = U.vote;
+    if (W.stage === 'count') {
+      main.innerHTML = `<div class="wrap center"><h1>${bi(V.round === 2 ? '再投一次' : '投票', V.round === 2 ? 'Vote again' : 'Vote')}</h1>
+        <p class="lead">${bi('數三聲，大家一齊指住你想趕走嘅人。', 'On three, everyone points at who they want out.')}</p>
+        ${V.round === 2 ? `<p class="lead">${bi('只可以投：' + V.candidates.map(s => s + '號').join('、'), 'Only for: ' + V.candidates.join(', '))}</p>` : ''}
+        <div class="count321" id="c321">${W.c || '👉'}</div>
+        <div class="row"><button class="danger" data-a="explode">${bi('🐺 狼人自爆', 'A wolf reveals')}</button><button class="primary big" data-a="count">${bi('數三聲', 'Count to three')}</button><button data-a="totally">${bi('直接入票', 'Enter votes')}</button></div></div>`;
+      return;
+    }
+    const tot = Object.values(W.tally).reduce((a, b) => a + b, 0), hv = humanVoters();
+    const all = voteTotal();
+    main.innerHTML = `<div class="wrap center"><h2>${bi('撳真人投咗邊個（撳一下加一票，− 減一票）', 'Tap once per person\'s vote (− to remove)')}</h2>
+      ${W.botList && W.botList.length ? `<div class="panel" style="width:100%">🤖 ${W.botList.map(([v, t]) => `${v}號→${t}號`).join('　')}</div>` : ''}
+      <p class="lead">${bi(`真人票：已記 ${tot} / ${hv}，冇投嘅當棄票。`, `People's votes: ${tot} of ${hv}. Missing votes count as abstain.`)}</p>
+      ${seatsHTML({ pick: 'vplus', show: 'all', disable: x => !V.candidates.includes(x) || tot >= hv, counts: all, minus: W.tally })}
+      <div class="row"><button data-a="vclear">${bi('清零', 'Clear')}</button><button class="primary big" data-a="vdone">${bi('確定結果', 'Confirm result')}</button></div></div>`;
+  }
+  async function countDown() {
+    const my = ++flow; U.vote.c = '3';
+    say('vote_count');
+    for (const c of ['3', '2', '1', '👉']) { if (my !== flow) return; U.vote.c = c; const el = document.getElementById('c321'); if (el) el.textContent = c; beep(c === '👉' ? 880 : 520, .2); await wait(prefs.voice === 'off' ? 800 : 1300); }
+    if (my !== flow || !U.vote) return;
+    toTally();
+  }
+  function toTally() {
+    U.vote.stage = 'tally';
+    U.vote.bot = {}; U.vote.botList = [];
+    for (const v of G.vote.voters) if (isBot(v)) { const t = KLBOT.vote(G, v); if (t != null) { U.vote.bot[t] = (U.vote.bot[t] || 0) + 1; U.vote.botList.push([v, t]); } }
+    render();
+    const keys = []; if (U.vote.botList.length) keys.push('bots_voted'); if (!isHost() || prefs.hostRead) keys.push('vote_enter');
+    say(keys);
+  }
+  const voteTotal = () => { const m = Object.assign({}, U.vote.bot || {}); for (const k in U.vote.tally) m[k] = (m[k] || 0) + U.vote.tally[k]; return m; };
+  const humanVoters = () => G.vote.voters.filter(v => !isBot(v)).length;
+  function voteDone() {
+    let res;
+    try { res = KL.castVote(G, voteTotal()); } catch (e) { toast('⚠️ ' + e.message); return; }
+    save(); U.vote = null;
+    if (res.out) {
+      const keys = ['seat_' + res.out, 'vote_out'];
+      if (G.rules.flip) keys.push('role_was', 'name_' + G.players[res.out - 1].role);
+      announce({ icon: '🗳️', zh: `${seatName(res.out)} 被投票出局`, en: `${seatEn(res.out)} is voted out`, keys, flip: res.out });
+    } else if (res.tie && !res.none) { U.talk = null; render(); }
+    else announce({ icon: '🤝', zh: res.tie ? '平票，今日冇人出局' : '今日冇人出局', en: 'Nobody is out today', keys: res.tie ? ['vote_tie', 'no_out'] : ['no_votes'], night: false });
+  }
+
+  // ---------- explode ----------
+  function renderExplode() {
+    const X = U.explode;
+    setTheme('day'); setPhase('狼人自爆', 'A wolf reveals');
+    if (X.stage === 'pick') {
+      main.innerHTML = `<div class="wrap center"><h2>${bi('邊個自爆？', 'Who is revealing?')}</h2>${seatsHTML({ pick: 'xsel', show: 'all', disable: isBot })}
+        <button data-a="xcancel">${bi('取消', 'Cancel')}</button></div>`;
+    } else if (X.stage === 'hand') {
+      main.innerHTML = `<div class="wrap center"><h1>${bi('請將 iPad 交俾', 'Pass the iPad to')}</h1><div class="huge">${seatName(X.seat)}</div>
+        <button class="primary big" data-a="xiam">${bi(`我係 ${seatName(X.seat)}`, `I am ${seatEn(X.seat)}`)}</button><button data-a="xcancel">${bi('取消', 'Cancel')}</button></div>`;
+    } else {
+      const wolf = G.players[X.seat - 1].role === 'wolf';
+      main.innerHTML = `<div class="wrap center"><h2>${seatName(X.seat)}</h2>${wolf
+        ? `<p class="lead">${bi('確定自爆？你會即刻出局，今日唔使投票，直接入夜。', 'Reveal now? You go out at once, there is no vote today, and night falls.')}</p><div class="row"><button data-a="xcancel">${bi('唔爆', 'Cancel')}</button><button class="danger big" data-a="xgo">${bi('🐺 自爆', 'Reveal')}</button></div>`
+        : `<p class="lead">${bi('只有狼人先可以自爆。撳返回，乜都唔會公開。', 'Only a wolf can do this. Tap Back and nothing is shown to anyone.')}</p><button class="primary big" data-a="xcancel">${bi('返回', 'Back')}</button>`}</div>`;
+    }
+  }
+
+  // ---------- a person's claim, so computers can use it ----------
+  const CLAIM_ROLES = ['seer', 'witch', 'guard', 'hunter', 'villager'];
+  function renderClaim() {
+    const C = U.claim;
+    setTheme('day'); setPhase('記低聲稱', 'Note a claim');
+    let body;
+    if (C.stage === 'who') body = `<h2>${bi('邊位真人公開咗身份？', 'Which person made a claim?')}</h2>${seatsHTML({ pick: 'csel', show: 'all', disable: isBot })}`;
+    else if (C.stage === 'role') body = `<h2>${bi(`${C.seat}號話自己係：`, `Player ${C.seat} says they are:`)}</h2><div class="seg">${CLAIM_ROLES.map(r => `<button data-a="crole" data-v="${r}">${ROLE[r].ic} ${ROLE[r].zh}<small class="en">${ROLE[r].en}</small></button>`).join('')}</div>`;
+    else body = `<h2>${bi(`${C.seat}號話自己係預言家，佢驗咗：`, `Player ${C.seat} claims Seer and checked:`)}</h2>
+      ${C.results.length ? `<p class="lead">${C.results.map(r => `${r.target}號 ${r.result === 'wolf' ? '🐺 狼人' : '👍 好人'}`).join('，')}</p>` : ''}
+      ${seatsHTML({ pick: 'ctarget', sel: C.target, show: 'all', disable: x => x === C.seat })}
+      <div class="row"><button data-a="cres" data-v="good" ${C.target ? '' : 'disabled'}>👍 ${bi('係好人', 'Good')}</button><button data-a="cres" data-v="wolf" ${C.target ? '' : 'disabled'}>🐺 ${bi('係狼人', 'Wolf')}</button>
+      <button class="primary big" data-a="csave">${bi('記低', 'Save')}</button></div>`;
+    main.innerHTML = `<div class="wrap center">${body}<p class="muted">${bi('電腦玩家會參考呢啲聲稱（但唔一定信）。', 'Computer players use claims, but may not believe them.')}</p><button data-a="ccancel">${bi('取消', 'Cancel')}</button></div>`;
+  }
+  function claimSave() {
+    const C = U.claim; U.claim = null;
+    KL.addClaim(G, { seat: C.seat, role: C.role, results: C.results || [] }); save();
+    G.talk.push({ day: G.day, seat: C.seat, zh: `${C.seat}號話自己係${ROLE[C.role].zh}${(C.results || []).length ? '：' + C.results.map(r => r.target + '號' + (r.result === 'wolf' ? '係狼' : '係好人')).join('，') : ''}`, en: '' });
+    say('claim_saved'); render();
+  }
+
+  // ---------- end ----------
+  function logLines() {
+    const out = [];
+    for (const e of G.log) {
+      if (e.t === 'nightResult') out.push(`🌙 第${e.day}晚：狼刀 ${e.kill ? e.kill + '號' : '空刀'}；守 ${e.guard ? e.guard + '號' : '—'}；${e.save ? '女巫救人；' : ''}${e.poison ? '毒 ' + e.poison + '號；' : ''}${e.check ? '驗 ' + e.check + '號（' + (e.result === 'wolf' ? '狼' : '好人') + '）；' : ''}出局：${e.deaths.length ? e.deaths.map(d => d.seat + '號').join('、') : '冇'}`);
+      else if (e.t === 'shot') out.push(`🏹 第${e.day}日：獵人 ${e.by}號 射 ${e.target}號`);
+      else if (e.t === 'vote') out.push(`🗳️ 第${e.day}日${e.round === 2 ? '（PK）' : ''}：${Object.keys(e.tally).filter(k => e.tally[k]).map(k => k + '號 ' + e.tally[k] + '票').join('，') || '冇人投'}`);
+      else if (e.t === 'out' && e.cause === 'vote') out.push(`➡️ ${e.seat}號 出局`);
+      else if (e.t === 'out' && e.cause === 'explode') out.push(`💥 ${e.seat}號 自爆`);
+      else if (e.t === 'noout') out.push('➡️ 冇人出局');
+    }
+    for (const t of G.talk || []) out.push(`💬 第${t.day}日 ${esc(t.zh)}`);
+    return out;
+  }
+  function renderEnd() {
+    const w = G.winner;
+    setTheme(w === 'wolf' ? 'night' : 'day'); setPhase('完場', 'Game over');
+    if (!U.endSaid) { U.endSaid = true; stopTimer(); beep(660, .3); say([w === 'wolf' ? 'wolf_win' : 'good_win', 'reveal_all', 'thanks']); }
+    main.innerHTML = `<div class="wrap center"><div class="moonbig">${w === 'wolf' ? '🐺' : '🌞'}</div>
+      <div class="banner ${w}">${w === 'wolf' ? bi('狼人勝利！', 'The wolves win!') : bi('好人勝利！', 'The good side wins!')}</div>
+      <div class="reveal">${G.players.map(p => `<div class="${p.alive ? '' : 'out'}"><span class="ic">${ROLE[p.role].ic}</span><span><b>${seatName(p.seat)}</b><br>${ROLE[p.role].zh} <small class="en">${ROLE[p.role].en}</small>${p.alive ? '' : `<br><small class="muted">${CAUSE[p.out.cause] ? CAUSE[p.out.cause][0] : ''}</small>`}</span></div>`).join('')}</div>
+      <details class="panel"><summary>${bi('📜 每晚發生咩事', 'What happened')}</summary><ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol></details>
+      <div class="row"><button data-a="tosetup">${bi('新設定', 'New setup')}</button><button class="primary big" data-a="again">${bi('同一班人再玩', 'Play again')}</button></div></div>`;
+  }
+
+  // ---------- info pages ----------
+  function openInfo(html, keys) {
+    $('#infoBody').innerHTML = html; U.infoKeys = keys || null;
+    $('#infoPlay').style.display = keys ? '' : 'none';
+    $('#info').showModal(); $('#info').scrollTop = 0; $('#infoPlay').blur(); $('#infoClose').blur();
+  }
+  function rulesHTML() {
+    return `<h2>${bi('📖 狼人殺玩法', 'How to play')}</h2>
+      <p>${KL_LINES.intro[0]}<br><span class="muted">${KL_LINES.intro[1]}</span></p>
+      <h3>${bi('角色', 'Roles')}</h3>${ROLE_ORDER.map(r => `<p><b>${ROLE[r].ic} ${ROLE[r].zh} ${ROLE[r].en}</b>：${ROLE[r].desc[0]}<br><span class="muted">${ROLE[r].desc[1]}</span></p>`).join('')}
+      <h3>${bi('每晚次序', 'Night order')}</h3><p>守衛 → 狼人 → 女巫 → 預言家<br><span class="muted">Guard → Wolves → Witch → Seer</span></p>
+      <h3>${bi('日頭', 'Day')}</h3><p>${KL_LINES.rule_day[0]}<br><span class="muted">${KL_LINES.rule_day[1]}</span></p>
+      <p>${KL_LINES.rule_dead[0]}<br><span class="muted">${KL_LINES.rule_dead[1]}</span></p>
+      <h3>${bi('細節', 'Details')}</h3><ul>
+      <li>女巫解藥用咗之後，就唔會再知邊個俾狼殺。<span class="muted">Once the potion is used, the Witch is no longer told who was attacked.</span></li>
+      <li>守衛同女巫同一晚救同一個人，標準家規係照死（同守同救）。<span class="muted">Guarded and saved on the same night still dies, by the standard rule.</span></li>
+      <li>狼人可以唔殺（空刀），亦可以殺自己隊友。<span class="muted">Wolves may kill nobody, or even a teammate.</span></li>
+      <li>平票：平票嘅人再講，其他人再投；再平就冇人出局。<span class="muted">Tie: the tied players speak again and the others revote; another tie means nobody is out.</span></li>
+      <li>狼人自爆：日頭任何時候，一隻狼可以公開自己，即刻出局，今日唔使投票。<span class="muted">A wolf may reveal at any time in the day: out at once, no vote that day.</span></li></ul>`;
+  }
+  function setupsHTML() {
+    const rows = []; for (let n = 4; n <= 12; n++) { const c = KL.roleCounts(n); rows.push(`<tr><td><b>${n}</b></td><td>${ROLE_ORDER.filter(r => c[r]).map(r => `${ROLE[r].ic}${c[r] > 1 ? '×' + c[r] : ''}`).join(' ')}</td><td>${n === 6 ? '第一晚唔殺人<br><span class="muted">no night-1 kill</span>' : ''}</td></tr>`); }
+    return `<h2>${bi('⚖️ 人數同角色配置', 'Setups and balance')}</h2>
+      <table><tr><th>人</th><th>${bi('角色', 'Roles')}</th><th>${bi('特別家規', 'Rule change')}</th></tr>${rows.join('')}</table>
+      <h3>${bi('點解咁配？', 'Why this mix?')}</h3><ul>
+      <li>4–5 人：一隻狼。人少，狼人只要殺一個、再騙到一票，人數就追平，所以 4 人有守衛擋刀，5 人有獵人死前可以反擊，預言家每局都有，保留「驗人」嘅樂趣。<br><span class="muted">4–5 players: one wolf. With so few players one kill plus one wrong vote already ties the numbers, so 4 players get a Guard and 5 get a Hunter; the Seer is always in.</span></li>
+      <li>6 人：兩隻狼，對住預言家、女巫、獵人同一個村民。為咗唔好一開局狼人就太快追平，第一晚唔殺人。<br><span class="muted">6 players: two wolves against Seer, Witch, Hunter and a villager. Wolves skip the night-1 kill so they can't tie the numbers too early.</span></li>
+      <li>7–8 人：兩隻狼，預言家、女巫、獵人，其餘村民。<br><span class="muted">7–8: two wolves; Seer, Witch, Hunter; the rest villagers.</span></li>
+      <li>9–11 人：三隻狼，四個技能角色（預女獵守）。12 人：四隻狼，即係標準 12 人局。<br><span class="muted">9–11: three wolves and all four powers. 12: four wolves, the classic 12-player game.</span></li>
+      <li>我用簡單電腦玩家模擬咗幾千局（${'每個人數 1,500 局'}），4–11 人好人勝率大約 41–63%，12 人狼人比較強（約 35%），所以 12 人預設係「殺晒好人先贏」，唔係屠邊。新手多可以喺設定加減角色。<br><span class="muted">Simple bots played 1,500 games per size: the good side won about 41–63% for 4–11 players and about 35% at 12, so the default wolf win is "all good players out", not the harder-to-stop "all villagers or all powers". You can change any role count in setup.</span></li></ul>`;
+  }
+
+  // ---------- events ----------
+  function confirmBox(text) {
+    return new Promise(res => {
+      $('#confirmText').innerHTML = text; const d = $('#confirm');
+      const done = v => { d.close(); $('#confirmYes').onclick = $('#confirmNo').onclick = null; res(v); };
+      $('#confirmYes').onclick = () => done(true); $('#confirmNo').onclick = () => done(false);
+      d.showModal();
+    });
+  }
+  const H = {
+    // setup
+    'b-': () => { prefs.bots = Math.max(0, Math.min(prefs.bots, prefs.n - 1) - 1); savePrefs(); render(); },
+    'b+': () => { prefs.bots = Math.min(prefs.n - 1, prefs.bots + 1); savePrefs(); render(); },
+    blvl: v => { prefs.botLevel = +v; savePrefs(); render(); },
+    claim: () => { U.claim = { stage: 'who', ret: G.phase }; render(); },
+    csel: v => { U.claim.seat = +v; U.claim.stage = 'role'; render(); },
+    crole: v => { U.claim.role = v; if (v === 'seer') { U.claim.stage = 'seer'; U.claim.results = []; render(); } else claimSave(); },
+    ctarget: v => { U.claim.target = +v; render(); },
+    cres: v => { if (!U.claim.target) return; U.claim.results.push({ target: U.claim.target, result: v }); U.claim.target = null; render(); },
+    csave: () => claimSave(),
+    ccancel: () => { U.claim = null; render(); },
+    'n-': () => { prefs.n = Math.max(4, prefs.n - 1); savePrefs(); render(); },
+    'n+': () => { prefs.n = Math.min(12, prefs.n + 1); savePrefs(); render(); },
+    mode: v => { prefs.mode = v; savePrefs(); render(); },
+    style: v => { prefs.style = v; savePrefs(); render(); },
+    hostread: v => { prefs.hostRead = v === '1'; savePrefs(); render(); },
+    talk: v => { prefs.talk = v; savePrefs(); render(); },
+    free: v => { prefs.freeSec = +v; savePrefs(); render(); },
+    turn: v => { prefs.turnSec = +v; savePrefs(); render(); },
+    words: v => { prefs.wordsSec = +v; savePrefs(); render(); },
+    voice: v => { prefs.voice = v; savePrefs(); stopVoice(); render(); renderMenuVoice(); if (v !== 'off') say('welcome'); },
+    'rc+': v => { const c = Object.assign({}, counts()); c[v] = (c[v] || 0) + 1; delete c.villager; prefs.custom[prefs.n] = c; savePrefs(); render(); },
+    'rc-': v => { const c = Object.assign({}, counts()); c[v] = Math.max(0, (c[v] || 0) - 1); delete c.villager; prefs.custom[prefs.n] = c; savePrefs(); render(); },
+    rreset: () => { delete prefs.custom[prefs.n]; savePrefs(); render(); },
+    rinfo: () => openInfo(setupsHTML()),
+    rule: (v, b) => { prefs.rules[b.dataset.k] = JSON.parse(v); savePrefs(); render(); },
+    rulesreset: () => { prefs.rules = {}; savePrefs(); render(); },
+    rules: () => openInfo(rulesHTML(), ['intro', 'rule_wolf', 'rule_villager', 'rule_seer', 'rule_witch', 'rule_guard', 'rule_hunter', 'rule_day', 'rule_dead']),
+    start: () => startGame(),
+    resume: () => { U = {}; flow++; render(); say('resume_game'); },
+    // deal
+    iam: () => { U.dealStage = 'card'; U.seen = false; render(); say('hold_card'); },
+    dealnext: () => {
+      U.dealStage = 'hand'; U.seen = false; KL.dealNext(G); save();
+      if (G.phase === 'deal') { render(); say(['pass_to', 'seat_' + G.dealList[G.dealIdx]], { urgent: true }); } else render();
+    },
+    // night
+    nightgo: () => nightGo(),
+    sel: v => { U.step.sel = +v; render(); },
+    nobody: () => { const st = KL.currentStep(G); if (doAct(st.role, { target: null }) !== false) sleepOrNext(); },
+    confirm: () => {
+      const st = KL.currentStep(G);
+      const r = doAct(st.role, { target: U.step.sel }); if (r === false) return;
+      if (st.role === 'seer') { U.step.stage = 'result'; render(); if (!isHost()) say('seer_result'); }
+      else sleepOrNext();
+    },
+    wolfdone: () => { doAct('wolf', { target: null }); sleepOrNext(); },
+    wsave: () => { U.step.save = !U.step.save; if (U.step.save && !G.rules.witchBoth) U.step.poison = null; render(); },
+    wpoison: v => { U.step.poison = U.step.poison === +v ? null : +v; render(); },
+    wdone: () => {
+      const seat = G.style === 'pass' ? KL.passSeat(G) : undefined;
+      if (doAct('witch', { save: U.step.save, poison: U.step.poison }, seat) === false) return;
+      if (G.style === 'pass') { U.pass.stage = 'done'; render(); } else sleepOrNext();
+    },
+    sleep: () => sleepOrNext(),
+    // pass
+    passiam: () => { U.pass = { stage: 'task' }; U.step = null; render(); },
+    passhide: () => { U.pass = { stage: 'hand' }; U.step = null; render(); },
+    psel: v => { U.pass.sel = +v; render(); },
+    pnobody: () => { const s = KL.passSeat(G), task = KL.passTask(G, s); if (doAct(task, { target: null }, s) !== false) { U.pass.stage = 'done'; render(); } },
+    pconfirm: () => {
+      const s = KL.passSeat(G), task = KL.passTask(G, s);
+      const r = doAct(task, { target: U.pass.sel }, s); if (r === false) return;
+      if (task === 'seer') { U.pass.result = r; U.pass.check = U.pass.sel; }
+      U.pass.stage = 'done'; render();
+    },
+    pwolf0: () => { const s = KL.passSeat(G); doAct('wolf', { target: null }, s); U.pass.stage = 'done'; render(); },
+    pdummy: () => { U.pass.stage = 'done'; render(); },
+    passnext: () => passNext(),
+    // day
+    dawnok: () => { stopVoice(); KL.dawnDone(G); save(); afterPhaseChange(); },
+    skilliam: () => { U.skill.stage = 'private'; render(); },
+    ksel: v => { U.skill.sel = +v; render(); },
+    kno: () => skillFinish(null),
+    kshoot: () => skillFinish(U.skill.sel),
+    annok: () => { stopVoice(); afterPhaseChange(); },
+    wordsdone: () => { stopTimer(); KL.wordsDone(G); save(); if (!isHost() || prefs.hostRead) say('last_words_end'); afterPhaseChange(); },
+    tpause: () => { if (!T) return; T.running = !T.running; T.last = Date.now(); render(); },
+    tplus: () => { if (!T) return; T.left += 30; T.total += 30; T.running = true; T.last = Date.now(); render(); },
+    nextspk: () => nextSpeaker(),
+    tovote: async () => { if (T && T.left > 1 && !(await confirmBox(bi('仲有時間，確定開始投票？', 'Time is left. Start the vote now?')))) return; stopTimer(); KL.discussDone(G); save(); afterPhaseChange(); },
+    pkdone: () => { stopTimer(); KL.pkDone(G); save(); afterPhaseChange(); },
+    count: () => countDown(),
+    totally: () => { toTally(); },
+    vplus: v => { U.vote.tally[v] = (U.vote.tally[v] || 0) + 1; beep(700, .06); render(); },
+    minus: v => { if (!U.vote || !U.vote.tally[v]) return; U.vote.tally[v]--; if (!U.vote.tally[v]) delete U.vote.tally[v]; render(); },
+    vclear: () => { U.vote.tally = {}; render(); },
+    vdone: async () => {
+      const tot = Object.values(U.vote.tally).reduce((a, b) => a + b, 0), hv = humanVoters();
+      if (tot < hv && !(await confirmBox(bi(`真人票只記咗 ${tot} 票（應該有 ${hv} 人投），其他當棄票？`, `Only ${tot} of ${hv} people's votes. Count the rest as abstain?`)))) return;
+      voteDone();
+    },
+    explode: () => { U.explode = { stage: 'pick' }; render(); },
+    xsel: v => { U.explode = { stage: isHost() ? 'priv' : 'hand', seat: +v }; render(); },
+    xiam: () => { U.explode.stage = 'priv'; render(); },
+    xcancel: () => { U.explode = null; render(); },
+    xgo: () => {
+      const s = U.explode.seat; U.explode = null; stopTimer();
+      if (!KL.explode(G, s)) { toast(KL_LINES.not_wolf[0]); render(); return; }
+      save();
+      const keys = ['seat_' + s, 'explode'];
+      announce({ icon: '💥', zh: `${seatName(s)} 自爆！`, en: `${seatEn(s)} reveals as a wolf!`, keys, flip: s });
+    },
+    godhide: () => { U.godHide = !U.godHide; render(); },
+    // end
+    again: () => { startGame(); },
+    tosetup: () => { U = { setup: true }; flow++; stopTimer(); stopVoice(); render(); }
+  };
+  function sleepOrNext() {
+    if (isHost()) {
+      const st = KL.currentStep(G);
+      const after = () => { KL.stepDone(G); save(); if (G.phase === 'night') enterStep(); else afterNight(); };
+      if (prefs.hostRead) { const my = ++flow; U.step.stage = 'sleep'; render(); say(SLEEP[st.role]).then(() => { if (my === flow) after(); }); } else after();
+      return;
+    }
+    sleepStep();
+  }
+
+  document.addEventListener('click', async e => {
+    unlockAudio();
+    const b = e.target.closest('[data-a]');
+    if (!b || b.disabled) return;
+    if (b.dataset.a === 'minus') e.stopPropagation();
+    const f = H[b.dataset.a];
+    if (f) { try { await f(b.dataset.v, b); } catch (err) { console.error(err); toast('⚠️ ' + err.message); } }
+  }, true);
+  document.addEventListener('input', e => {
+    const i = e.target.dataset && e.target.dataset.name;
+    if (i != null) { prefs.names[+i] = e.target.value; savePrefs(); }
+  });
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+  // menu
+  function renderMenuVoice() { $('#menuVoice').innerHTML = voiceSeg(); }
+  $('#menuBtn').onclick = () => { renderMenuVoice(); $('#recordBtn').style.display = G && !U.setup && (isHost() || G.phase === 'end') ? '' : 'none'; $('#menu').showModal(); };
+  $('#voiceBtn').onclick = () => {
+    if (prefs.voice === 'off') prefs.voice = prefs.lastVoice || 'yue'; else { prefs.lastVoice = prefs.voice; prefs.voice = 'off'; stopVoice(); }
+    savePrefs(); updateVoiceBtn(); toast(prefs.voice === 'off' ? bi('語音：關', 'Voice off') : bi('語音：開', 'Voice on'));
+  };
+  $('#menu').addEventListener('click', async e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.a === 'voice') return; // handled by the document listener
+    const m = b.dataset.m;
+    if (m === 'close') $('#menu').close();
+    else if (m === 'rules') { $('#menu').close(); H.rules(); }
+    else if (m === 'setups') { $('#menu').close(); openInfo(setupsHTML()); }
+    else if (m === 'record') { $('#menu').close(); openInfo(`<h2>${bi('📜 上帝紀錄', 'Host record')}</h2>${G.players.map(p => `<span class="chip">${p.seat} ${ROLE[p.role].ic} ${ROLE[p.role].zh}${p.alive ? '' : ' ✝'}</span>`).join('')}<ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol>`); }
+    else if (m === 'restart') { $('#menu').close(); if (await confirmBox(bi('重新派身份，同一班人再玩？', 'Deal new roles to the same players?'))) startGame(); }
+    else if (m === 'setup') { $('#menu').close(); if (U.setup || await confirmBox(bi('返去設定？今局會保留，可以撳「繼續上一局」。', 'Back to setup? This game is kept; tap Continue to come back.'))) H.tosetup(); }
+  });
+  $('#infoClose').onclick = () => { stopVoice(); $('#info').close(); };
+  $('#infoPlay').onclick = () => { unlockAudio(); if (U.infoKeys) { if (prefs.voice === 'off') { toast(bi('語音關咗', 'Voice is off')); return; } say(U.infoKeys, { urgent: true }); } };
+
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault(), { passive: false });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+  render();
+  // test hooks
+  window.__kl = { get G() { return G; }, get U() { return U; }, get prefs() { return prefs; }, H, render, stopVoice, get T() { return T; }, setFast(v) { window.__fast = v; } };
+})();
+
+</script>
+</body>
+</html>
