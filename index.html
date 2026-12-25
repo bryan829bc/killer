@@ -157,6 +157,18 @@ body.dark #caption { opacity: 0 !important; }
 .count321 { font-size: 160px; font-weight: 900; color: var(--accent); }
 @media (max-width: 700px) { .huge { font-size: 46px; } .timer { font-size: 72px; } .seats { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); } h1 { font-size: 28px; } }
 
+/* review */
+.review h3 { margin: 14px 0 6px; font-size: 20px; }
+.review h4 { margin: 10px 0 4px; font-size: 17px; }
+ul.rv { margin: 0; padding-left: 18px; line-height: 1.5; font-size: 16px; }
+ul.rv li { margin-bottom: 6px; }
+ul.rv .tag { font-size: 13px; padding: 1px 6px; border-radius: 6px; background: #0005; white-space: nowrap; }
+ul.rv li.guess .tag { background: #6a4a22; }
+table.rvt { border-collapse: collapse; width: 100%; font-size: 15px; }
+table.rvt td, table.rvt th { border-bottom: 1px solid var(--line); padding: 5px 6px; text-align: left; white-space: nowrap; }
+table.rvt tr.wolf td:first-child { border-left: 4px solid var(--wolf); }
+table.rvt tr.good td:first-child { border-left: 4px solid var(--good); }
+
 </style>
 </head>
 <body class="night">
@@ -439,7 +451,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     G.guardLast = N.guard === undefined ? null : N.guard;
     deaths.sort((a, b) => a.seat - b.seat);
     for (const d of deaths) kill(G, d.seat, d.cause, 'night');
-    log(G, { t: 'nightResult', guard: G.guardLast, kill: k, save: N.save, poison: N.poison, check: N.check, result: N.result, deaths: deaths.map(d => ({ seat: d.seat, cause: d.cause })) });
+    log(G, { t: 'nightResult', guard: G.guardLast, kill: k, save: N.save, poison: N.poison, check: N.check, result: N.result, deaths: deaths.map(d => ({ seat: d.seat, cause: d.cause })),
+      wolfPicks: Object.assign({}, N.wolfPicks), noKillNight: !killAllowed(G) });
     G.batch = { when: 'night', deaths: deaths.map(d => ({ seat: d.seat, cause: d.cause })) };
     G.phase = 'dawn';
   }
@@ -521,7 +534,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     G.vote = { round: 1, candidates: aliveSeats(G), voters: aliveSeats(G) };
   }
   // tally: {seat: votes}. Returns {out} or {tie:[...]} or {none:true}
-  function castVote(G, tally) {
+  // ballots (optional): {voter: target} for the votes the game knows one by one (the computers' votes)
+  function castVote(G, tally, ballots) {
     if (G.phase !== 'vote') throw new Error('not vote');
     const V = G.vote;
     let total = 0;
@@ -534,7 +548,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     if (total > V.voters.length) throw new Error('too many votes');
     let max = 0; for (const k in tally) max = Math.max(max, tally[k] | 0);
     const top = max ? Object.keys(tally).filter(k => (tally[k] | 0) === max).map(Number).sort((a, b) => a - b) : [];
-    log(G, { t: 'vote', round: V.round, tally: Object.assign({}, tally) });
+    log(G, { t: 'vote', round: V.round, tally: Object.assign({}, tally), candidates: V.candidates.slice(), voters: V.voters.length, ballots: ballots ? Object.assign({}, ballots) : null });
     if (top.length === 1) {
       const s = top[0];
       kill(G, s, 'vote', 'day');
@@ -861,6 +875,173 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
 
 </script>
 <script>
+// 狼人殺 Killer — after-game review for the table to discuss. Built only from what the game recorded.
+// Each point is a fact (straight from the record) or a guess (with its reason). Table talk is never judged:
+// the app can't hear it. Works on older saved games too (missing fields are skipped).
+(function (root) {
+  'use strict';
+  const KL = root.KL || (typeof require !== 'undefined' ? require('./logic.js') : null);
+  const RN = { wolf: ['狼人', 'Wolf'], villager: ['村民', 'Villager'], seer: ['預言家', 'Seer'], witch: ['女巫', 'Witch'], guard: ['守衛', 'Guard'], hunter: ['獵人', 'Hunter'] };
+  const GODS = ['seer', 'witch', 'guard', 'hunter'];
+
+  function review(G) {
+    const P = s => G.players[s - 1];
+    const nm = s => { const p = P(s); return [`${s}號${p.name ? ' ' + p.name : ''}`, `${p.name ? p.name + ' (' + s + ')' : 'Player ' + s}`]; };
+    const role = s => RN[P(s).role];
+    const who = s => { const n = nm(s), r = role(s); return [`${n[0]}（${r[0]}）`, `${n[1]}, ${r[1]}`]; };
+    const wolf = s => P(s).role === 'wolf';
+    const log = G.log || [], claims = G.claims || [];
+    const fact = (zh, en) => ({ kind: 'fact', zh, en });
+    const guess = (zh, en, whyZh, whyEn) => ({ kind: 'guess', zh, en, whyZh, whyEn });
+    const out = { timeline: [], moments: [], players: [], notes: [] };
+
+    // ---------- round by round ----------
+    let day = 0;
+    const votesOn = {}; // seat -> votes received in all rounds
+    const dayVotes = []; // {day, round, tally, out}
+    for (let i = 0; i < log.length; i++) {
+      const e = log[i];
+      if (e.t === 'nightResult') {
+        day = e.day;
+        const items = [];
+        if (e.noKillNight) items.push(fact('第一晚唔殺人。', 'No kill on night 1.'));
+        else if (e.kill == null) items.push(fact('狼人冇殺人（空刀）。', 'The wolves killed nobody.'));
+        else items.push(fact(`狼人揀咗殺 ${who(e.kill)[0]}。`, `The wolves chose ${who(e.kill)[1]}.`));
+        const picks = e.wolfPicks || {};
+        const pk = Object.keys(picks);
+        if (pk.length > 1) {
+          const diff = new Set(pk.map(k => picks[k])).size > 1;
+          if (diff) items.push(fact('狼人之間揀嘅目標唔一樣：' + pk.map(k => `${nm(+k)[0]}→${picks[k] == null ? '唔殺' : picks[k] + '號'}`).join('，') + '。',
+            'The wolves did not agree: ' + pk.map(k => `${nm(+k)[1]} → ${picks[k] == null ? 'none' : picks[k]}`).join(', ') + '.'));
+        }
+        if (e.guard != null) items.push(fact(`守衛守咗 ${who(e.guard)[0]}${e.guard === e.kill ? '，正正守中狼人目標' : ''}。`, `The Guard protected ${who(e.guard)[1]}${e.guard === e.kill ? ', exactly the wolves\' target' : ''}.`));
+        if (e.save) items.push(fact(`女巫用解藥救咗 ${who(e.kill)[0]}。`, `The Witch used the potion on ${who(e.kill)[1]}.`));
+        if (e.poison != null) items.push(fact(`女巫毒咗 ${who(e.poison)[0]}。`, `The Witch poisoned ${who(e.poison)[1]}.`));
+        if (e.check != null) items.push(fact(`預言家驗咗 ${nm(e.check)[0]}：${e.result === 'wolf' ? '狼人' : '好人'}。`, `The Seer checked ${nm(e.check)[1]}: ${e.result === 'wolf' ? 'wolf' : 'good'}.`));
+        items.push(e.deaths && e.deaths.length ? fact('天光出局：' + e.deaths.map(d => who(d.seat)[0]).join('、') + '。', 'Out by morning: ' + e.deaths.map(d => who(d.seat)[1]).join('; ') + '.')
+          : fact('平安夜，冇人出局。', 'A peaceful night.'));
+        out.timeline.push({ zh: `第 ${e.day} 晚`, en: `Night ${e.day}`, items });
+      } else if (e.t === 'vote') {
+        const items = [];
+        const tally = e.tally || {};
+        const keys = Object.keys(tally).filter(k => tally[k] > 0).sort((a, b) => tally[b] - tally[a]);
+        for (const k of keys) votesOn[k] = (votesOn[k] || 0) + tally[k];
+        const next = log[i + 1];
+        const outSeat = next && next.t === 'out' && next.cause === 'vote' ? next.seat : null;
+        items.push(fact((e.round === 2 ? '平票再投：' : '投票：') + (keys.length ? keys.map(k => `${nm(+k)[0]} ${tally[k]} 票`).join('，') : '冇人投') + '。',
+          (e.round === 2 ? 'Revote: ' : 'Vote: ') + (keys.length ? keys.map(k => `${nm(+k)[1]} ${tally[k]}`).join(', ') : 'no votes') + '.'));
+        if (e.ballots && Object.keys(e.ballots).length) items.push(fact('電腦玩家：' + Object.keys(e.ballots).map(v => `${v}號→${e.ballots[v]}號`).join('，') + '。', 'Computers: ' + Object.keys(e.ballots).map(v => `${v} → ${e.ballots[v]}`).join(', ') + '.'));
+        if (outSeat) items.push(fact(`${who(outSeat)[0]} 被投票出局。`, `${who(outSeat)[1]} was voted out.`));
+        dayVotes.push({ day: e.day, round: e.round, tally, out: outSeat });
+        out.timeline.push({ zh: `第 ${e.day} 日`, en: `Day ${e.day}`, items });
+      } else if (e.t === 'shot') {
+        const dn = dayOrNight(log, i);
+        out.timeline.push({ zh: `第 ${e.day} ${dn}`, en: `${dn === '朝' ? 'Morning' : 'Day'} ${e.day}`, items: [fact(`獵人 ${nm(e.by)[0]} 開槍射 ${who(e.target)[0]}。`, `The Hunter ${nm(e.by)[1]} shot ${who(e.target)[1]}.`)] });
+      } else if (e.t === 'out' && e.cause === 'explode') {
+        out.timeline.push({ zh: `第 ${e.day} 日`, en: `Day ${e.day}`, items: [fact(`${who(e.seat)[0]} 自爆。`, `${who(e.seat)[1]} revealed as a wolf.`)] });
+      }
+    }
+    // merge entries of the same heading that follow each other
+    const tl = [];
+    for (const t of out.timeline) { const last = tl[tl.length - 1]; if (last && last.zh === t.zh) last.items.push(...t.items); else tl.push({ zh: t.zh, en: t.en || (last ? last.en : ''), items: t.items.slice() }); }
+    out.timeline = tl;
+
+    // ---------- key moments ----------
+    const M = out.moments;
+    const claimDay = c => c.day || 0;
+    const nights = log.filter(e => e.t === 'nightResult');
+    // votes that put out a good player, and how close a wolf came
+    for (const v of dayVotes) {
+      if (!v.out) continue;
+      if (wolf(v.out)) { M.push(fact(`第 ${v.day} 日投中狼人：${who(v.out)[0]}。`, `Day ${v.day}: the vote caught a wolf, ${who(v.out)[1]}.`)); continue; }
+      M.push(fact(`第 ${v.day} 日投走咗好人：${who(v.out)[0]}。`, `Day ${v.day}: the vote put out a good player, ${who(v.out)[1]}.`));
+      const max = v.tally[v.out] || 0;
+      const near = Object.keys(v.tally).map(Number).filter(s => wolf(s) && v.tally[s] >= max - 1 && s !== v.out);
+      if (near.length) M.push(fact(`嗰次 ${near.map(s => who(s)[0]).join('、')} 得 ${near.map(s => v.tally[s]).join('、')} 票，差少少就投中狼人。`, `That time ${near.map(s => who(s)[1]).join(', ')} got ${near.map(s => v.tally[s]).join(', ')} votes: the wolf nearly went out.`));
+    }
+    // wolves drawing many votes without going out: the table was already on to them
+    for (const v of dayVotes) for (const k in v.tally) {
+      const s = +k, n = v.tally[k], total = Object.values(v.tally).reduce((a, b) => a + b, 0);
+      if (wolf(s) && v.out !== s && total >= 3 && n * 3 >= total) M.push(guess(`第 ${v.day} 日已經有 ${n} 票投 ${who(s)[0]}。`, `On day ${v.day}, ${n} votes already went to ${who(s)[1]}.`, '有三分一或以上嘅票指住佢，即係好多人已經懷疑佢。', 'A third or more of the votes pointed at them, so many players already suspected them.'));
+    }
+    // powers used on the wrong person (or well)
+    for (const e of nights) {
+      if (e.poison != null) M.push(wolf(e.poison) ? fact(`第 ${e.day} 晚女巫毒中狼人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a wolf, ${who(e.poison)[1]}.`)
+        : fact(`第 ${e.day} 晚女巫毒錯好人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a good player, ${who(e.poison)[1]}.`));
+      if (e.save && e.kill != null && wolf(e.kill)) M.push(fact(`第 ${e.day} 晚女巫救咗狼人 ${who(e.kill)[0]}（狼人自己刀自己）。`, `Night ${e.day}: the Witch saved a wolf, ${who(e.kill)[1]} (the wolves attacked their own).`));
+      if (e.guard != null && e.guard === e.kill) M.push(fact(`第 ${e.day} 晚守衛守中狼人目標 ${who(e.kill)[0]}。`, `Night ${e.day}: the Guard protected the wolves' target, ${who(e.kill)[1]}.`));
+      if (e.kill != null && wolf(e.kill)) M.push(fact(`第 ${e.day} 晚狼人刀咗自己隊友 ${who(e.kill)[0]}。`, `Night ${e.day}: the wolves attacked their own teammate, ${who(e.kill)[1]}.`));
+      const dead = (e.deaths || []).filter(d => d.cause === 'wolf' && GODS.includes(P(d.seat).role));
+      for (const d of dead) {
+        const cl = claims.find(c => c.seat === d.seat && claimDay(c) < e.day + 0 && claimDay(c) >= e.day - 1);
+        if (cl) M.push(guess(`第 ${e.day} 晚狼人殺咗 ${who(d.seat)[0]}。`, `Night ${e.day}: the wolves took out ${who(d.seat)[1]}.`, `佢前一日公開咗自己係${RN[cl.role][0]}，狼人好可能係信咗先揀佢。`, `They had claimed ${RN[cl.role][1]} the day before, so the wolves most likely believed it.`));
+      }
+    }
+    for (const e of log.filter(x => x.t === 'shot')) M.push(wolf(e.target) ? fact(`獵人射中狼人 ${who(e.target)[0]}。`, `The Hunter shot a wolf, ${who(e.target)[1]}.`) : fact(`獵人射錯好人 ${who(e.target)[0]}。`, `The Hunter shot a good player, ${who(e.target)[1]}.`));
+    // claims: who told the truth
+    for (const c of claims) {
+      const real = P(c.seat).role === c.role;
+      if (!real) {
+        const w = wolf(c.seat);
+        M.push(fact(`第 ${claimDay(c)} 日 ${who(c.seat)[0]} 話自己係${RN[c.role][0]}，係假嘅。`, `Day ${claimDay(c)}: ${who(c.seat)[1]} claimed ${RN[c.role][1]}, which was false.`));
+        if (w && c.role === 'seer') {
+          const realSeer = G.players.find(p => p.role === 'seer');
+          if (realSeer && claims.some(x => x.seat === realSeer.seat && x.role === 'seer')) M.push(guess(`${nm(c.seat)[0]} 扮預言家呢一步最易露底。`, `${nm(c.seat)[1]} pretending to be the Seer was the riskiest step.`, '真預言家都跳咗出嚟，兩個人爭做預言家，一定有一個講大話，大家可以對下佢哋嘅驗人結果。', 'The real Seer claimed too, so one of the two had to be lying, and their results could be compared.'));
+        }
+      }
+      for (const r of c.results || []) {
+        const truth = KL.team(P(r.target).role);
+        if (truth !== r.result) M.push(fact(`${nm(c.seat)[0]} 話 ${nm(r.target)[0]} 係${r.result === 'wolf' ? '狼人' : '好人'}，其實係${truth === 'wolf' ? '狼人' : '好人'}。`, `${nm(c.seat)[1]} said ${nm(r.target)[1]} was ${r.result === 'wolf' ? 'a wolf' : 'good'}; really ${truth === 'wolf' ? 'a wolf' : 'good'}.`));
+      }
+    }
+    // the moment the truth was out there
+    const seer = G.players.find(p => p.role === 'seer');
+    if (seer) {
+      const sc = claims.find(c => c.seat === seer.seat && c.role === 'seer');
+      const wolfFound = (G.seerLog || []).find(x => x.result === 'wolf');
+      if (sc && sc.results.some(r => r.result === 'wolf')) {
+        const r = sc.results.find(x => x.result === 'wolf');
+        M.push(fact(`第 ${claimDay(sc)} 日真預言家 ${nm(seer.seat)[0]} 已經公開 ${nm(r.target)[0]} 係狼：嗰一刻真相已經擺喺枱面。`, `Day ${claimDay(sc)}: the real Seer ${nm(seer.seat)[1]} had already named ${nm(r.target)[1]} as a wolf. The truth was on the table from then.`));
+      } else if (wolfFound && !sc && seer.out) {
+        M.push(fact(`預言家 ${nm(seer.seat)[0]} 第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼，但出局前冇（喺 iPad 上）公開。`, `The Seer ${nm(seer.seat)[1]} found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}, but went out before a claim was noted on the iPad.`));
+      } else if (wolfFound && !sc) {
+        M.push(fact(`預言家第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼。`, `The Seer found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}.`));
+      }
+      if (seer.out && seer.out.cause === 'wolf' && seer.out.day === 1) M.push(fact('預言家第一晚就俾狼人殺咗。', 'The Seer was taken out by the wolves on night 1.'));
+    }
+
+    // wolves the table hardly voted for
+    if (dayVotes.length >= 2) for (const p of G.players.filter(q => q.role === 'wolf')) {
+      const n = votesOn[p.seat] || 0;
+      if (n <= 1) M.push(guess(n === 0 ? `${who(p.seat)[0]} 全場冇人投過佢。` : `${who(p.seat)[0]} 全場只得 1 票。`, n === 0 ? `${who(p.seat)[1]} got no votes all game.` : `${who(p.seat)[1]} got only 1 vote all game.`, `投咗 ${dayVotes.length} 次票，佢幾乎冇俾人懷疑過，可以傾下佢點樣扮得咁似好人。`, `Over ${dayVotes.length} votes they were hardly suspected: worth talking about how they passed as good.`));
+    }
+    // potions never used
+    const witch = G.players.find(p => p.role === 'witch');
+    if (witch && G.potions) {
+      if (G.potions.poison) M.push(fact(`女巫 ${nm(witch.seat)[0]} 成局都冇用毒藥。`, `The Witch ${nm(witch.seat)[1]} never used the poison.`));
+      if (G.potions.save) M.push(fact(`女巫 ${nm(witch.seat)[0]} 成局都冇用解藥。`, `The Witch ${nm(witch.seat)[1]} never used the potion.`));
+    }
+
+    // ---------- per player ----------
+    for (const p of G.players) {
+      const s = p.seat;
+      const fate = p.out ? (p.out.cause === 'vote' ? [`第 ${p.out.day} 日投票出局`, `voted out day ${p.out.day}`] : p.out.cause === 'shot' ? [`第 ${p.out.day} ${p.out.when === 'night' ? '朝' : '日'}俾獵人射`, `shot on ${p.out.when === 'night' ? 'morning' : 'day'} ${p.out.day}`]
+        : p.out.cause === 'explode' ? [`第 ${p.out.day} 日自爆`, `revealed day ${p.out.day}`] : [`第 ${p.out.day} 晚出局`, `out night ${p.out.day}`]) : ['生存到最後', 'survived'];
+      const cl = claims.filter(c => c.seat === s).map(c => RN[c.role]);
+      out.players.push({ seat: s, name: nm(s), role: RN[p.role], team: KL.team(p.role), bot: !!p.bot, fate, votes: votesOn[s] || 0, claims: cl });
+    }
+    out.notes.push(fact('真人每一票投咗邊個冇記低，只記咗每人得幾多票；電腦玩家每票都有記。', "People's individual votes were not recorded, only the totals; each computer vote was."));
+    out.notes.push(fact('iPad 聽唔到大家講嘢，所以呢個回顧唔評講嘢；聲稱只計喺 iPad「記低聲稱」或者電腦講嘅。', 'The iPad cannot hear the table, so talk is not judged here; claims only count if noted on the iPad or made by a computer.'));
+    return out;
+  }
+  function dayOrNight(log, i) { for (let j = i - 1; j >= 0; j--) { if (log[j].t === 'nightResult') return '朝'; if (log[j].t === 'vote' || log[j].t === 'out') return '日'; } return '日'; }
+
+  const KLREVIEW = { review };
+  if (typeof module !== 'undefined' && module.exports) module.exports = KLREVIEW; else root.KLREVIEW = KLREVIEW;
+})(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
 // 狼人殺 Killer — screens, host voice and flow. Engine is window.KL, spoken lines are KL_LINES.
 (function () {
   'use strict';
@@ -891,6 +1072,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
   let U = { setup: true };  // screen-only state (not saved)
   let flow = 0;           // bumps on every screen reset; async steps check it
   try { const s = JSON.parse(localStorage.getItem(SAVE) || 'null'); if (s && s.v === 1) G = s; } catch (e) {}
+  // games saved by older versions: fill in what they did not keep
+  if (G) {
+    for (const p of G.players) if (p.bot == null) p.bot = 0;
+    if (!G.dealList) G.dealList = G.players.filter(p => !p.bot).map(p => p.seat);
+    if (!G.claims) G.claims = [];
+    if (!G.talk) G.talk = [];
+    if (!G.seerLog) G.seerLog = [];
+  }
   const save = () => { try { if (G) localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} };
 
   const seatName = (s, withNo = true) => { const p = G.players[s - 1]; const nm = (p.bot ? '🤖' : '') + esc(p.name || ''); return withNo ? `${s}號${nm ? ' ' + nm : ''}` : (nm || s + '號'); };
@@ -1649,7 +1838,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
   const humanVoters = () => G.vote.voters.filter(v => !isBot(v)).length;
   function voteDone() {
     let res;
-    try { res = KL.castVote(G, voteTotal()); } catch (e) { toast('⚠️ ' + e.message); return; }
+    try { res = KL.castVote(G, voteTotal(), Object.fromEntries((U.vote.botList || []).map(([v, t]) => [v, t]))); } catch (e) { toast('⚠️ ' + e.message); return; }
     save(); U.vote = null;
     if (res.out) {
       const keys = [{ g: 'vote_out', s: res.out }];
@@ -1720,8 +1909,25 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     main.innerHTML = `<div class="wrap center"><div class="moonbig">${w === 'wolf' ? '🐺' : '🌞'}</div>
       <div class="banner ${w}">${w === 'wolf' ? bi('狼人勝利！', 'The wolves win!') : bi('好人勝利！', 'The good side wins!')}</div>
       <div class="reveal">${G.players.map(p => `<div class="${p.alive ? '' : 'out'}"><span class="ic">${ROLE[p.role].ic}</span><span><b>${seatName(p.seat)}</b><br>${ROLE[p.role].zh} <small class="en">${ROLE[p.role].en}</small>${p.alive ? '' : `<br><small class="muted">${CAUSE[p.out.cause] ? CAUSE[p.out.cause][0] : ''}</small>`}</span></div>`).join('')}</div>
-      <details class="panel"><summary>${bi('📜 每晚發生咩事', 'What happened')}</summary><ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol></details>
+      ${reviewHTML()}
       <div class="row"><button data-a="tosetup">${bi('新設定', 'New setup')}</button><button class="primary big" data-a="again">${bi('同一班人再玩', 'Play again')}</button></div></div>`;
+  }
+
+  // ---------- after-game review ----------
+  function reviewHTML() {
+    let R;
+    try { R = KLREVIEW.review(G); } catch (e) { console.error(e); return `<details class="panel"><summary>${bi('📜 每晚發生咩事', 'What happened')}</summary><ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol></details>`; }
+    const item = x => `<li class="${x.kind}"><span class="tag">${x.kind === 'fact' ? '✔ 事實' : '💭 推測'}</span> ${esc(x.zh)}${x.whyZh ? `<br><small>原因：${esc(x.whyZh)}</small>` : ''}<br><span class="muted">${esc(x.en)}${x.whyEn ? ' Why: ' + esc(x.whyEn) : ''}</span></li>`;
+    const players = R.players.map(p => `<tr class="${p.team}"><td><b>${esc(p.name[0])}</b>${p.bot ? ' 🤖' : ''}</td><td>${ROLE[Object.keys(ROLE).find(k => ROLE[k].zh === p.role[0])].ic} ${p.role[0]}</td><td>${p.fate[0]}</td><td>${p.votes}</td><td>${p.claims.map(c => c[0]).join('、') || '—'}</td></tr>`).join('');
+    return `<div class="panel review" style="width:100%;text-align:left">
+      <h2>${bi('📊 回顧：俾大家傾下', 'Review: talk it over')}</h2>
+      <p class="muted">${bi('「✔ 事實」係遊戲記低嘅嘢；「💭 推測」係根據記錄估嘅，有寫原因。', '"Fact" is straight from the record; "guess" is worked out from it, with the reason.')}</p>
+      <h3>${bi('關鍵時刻', 'Key moments')}</h3>${R.moments.length ? `<ul class="rv">${R.moments.map(item).join('')}</ul>` : `<p class="muted">${bi('今局冇特別嘅關鍵時刻。', 'No standout moments this game.')}</p>`}
+      <h3>${bi('每位玩家', 'Each player')}</h3>
+      <div style="overflow-x:auto"><table class="rvt"><tr><th>${bi('玩家', 'Player')}</th><th>${bi('身份', 'Role')}</th><th>${bi('結果', 'Fate')}</th><th>${bi('得票', 'Votes')}</th><th>${bi('聲稱', 'Claimed')}</th></tr>${players}</table></div>
+      <details><summary>${bi('🕰️ 每晚每日時間線', 'Round by round')}</summary>${R.timeline.map(t => `<h4>${esc(t.zh)} <small class="en">${esc(t.en)}</small></h4><ul class="rv">${t.items.map(item).join('')}</ul>`).join('')}</details>
+      ${(G.talk || []).length ? `<details><summary>${bi('💬 發言紀錄', 'What was said on the iPad')}</summary><ul class="rv">${G.talk.map(t => `<li>第${t.day}日 ${esc(t.zh)}</li>`).join('')}</ul></details>` : ''}
+      <p class="muted" style="margin-top:8px">${R.notes.map(n => esc(n.zh)).join('<br>')}</p></div>`;
   }
 
   // ---------- info pages ----------
