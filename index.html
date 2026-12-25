@@ -169,6 +169,9 @@ table.rvt td, table.rvt th { border-bottom: 1px solid var(--line); padding: 5px 
 table.rvt tr.wolf td:first-child { border-left: 4px solid var(--wolf); }
 table.rvt tr.good td:first-child { border-left: 4px solid var(--good); }
 
+#glTalk:empty,#glPanel:empty{display:none}
+#glTalk h3{font-size:1.2em}
+
 </style>
 </head>
 <body class="night">
@@ -948,13 +951,15 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
 
     // ---------- key moments ----------
     const M = out.moments;
+    // key: lets the results screen hide a moment that the short discussion list (GameLog talk) already shows
+    const tag = (k, x) => { x.key = k; return x; };
     const claimDay = c => c.day || 0;
     const nights = log.filter(e => e.t === 'nightResult');
     // votes that put out a good player, and how close a wolf came
     for (const v of dayVotes) {
       if (!v.out) continue;
       if (wolf(v.out)) { M.push(fact(`第 ${v.day} 日投中狼人：${who(v.out)[0]}。`, `Day ${v.day}: the vote caught a wolf, ${who(v.out)[1]}.`)); continue; }
-      M.push(fact(`第 ${v.day} 日投走咗好人：${who(v.out)[0]}。`, `Day ${v.day}: the vote put out a good player, ${who(v.out)[1]}.`));
+      M.push(tag('votegood:' + v.day, fact(`第 ${v.day} 日投走咗好人：${who(v.out)[0]}。`, `Day ${v.day}: the vote put out a good player, ${who(v.out)[1]}.`)));
       const max = v.tally[v.out] || 0;
       const near = Object.keys(v.tally).map(Number).filter(s => wolf(s) && v.tally[s] >= max - 1 && s !== v.out);
       if (near.length) M.push(fact(`嗰次 ${near.map(s => who(s)[0]).join('、')} 得 ${near.map(s => v.tally[s]).join('、')} 票，差少少就投中狼人。`, `That time ${near.map(s => who(s)[1]).join(', ')} got ${near.map(s => v.tally[s]).join(', ')} votes: the wolf nearly went out.`));
@@ -962,14 +967,14 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     // wolves drawing many votes without going out: the table was already on to them
     for (const v of dayVotes) for (const k in v.tally) {
       const s = +k, n = v.tally[k], total = Object.values(v.tally).reduce((a, b) => a + b, 0);
-      if (wolf(s) && v.out !== s && total >= 3 && n * 3 >= total) M.push(guess(`第 ${v.day} 日已經有 ${n} 票投 ${who(s)[0]}。`, `On day ${v.day}, ${n} votes already went to ${who(s)[1]}.`, '有三分一或以上嘅票指住佢，即係好多人已經懷疑佢。', 'A third or more of the votes pointed at them, so many players already suspected them.'));
+      if (wolf(s) && v.out !== s && total >= 3 && n * 3 >= total) M.push(tag('wolfvote:' + v.day + ':' + s, guess(`第 ${v.day} 日已經有 ${n} 票投 ${who(s)[0]}。`, `On day ${v.day}, ${n} votes already went to ${who(s)[1]}.`, '有三分一或以上嘅票指住佢，即係好多人已經懷疑佢。', 'A third or more of the votes pointed at them, so many players already suspected them.')));
     }
     // powers used on the wrong person (or well)
     for (const e of nights) {
-      if (e.poison != null) M.push(wolf(e.poison) ? fact(`第 ${e.day} 晚女巫毒中狼人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a wolf, ${who(e.poison)[1]}.`)
-        : fact(`第 ${e.day} 晚女巫毒錯好人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a good player, ${who(e.poison)[1]}.`));
+      if (e.poison != null) M.push(tag('poison:' + e.day, wolf(e.poison) ? fact(`第 ${e.day} 晚女巫毒中狼人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a wolf, ${who(e.poison)[1]}.`)
+        : fact(`第 ${e.day} 晚女巫毒錯好人 ${who(e.poison)[0]}。`, `Night ${e.day}: the Witch poisoned a good player, ${who(e.poison)[1]}.`)));
       if (e.save && e.kill != null && wolf(e.kill)) M.push(fact(`第 ${e.day} 晚女巫救咗狼人 ${who(e.kill)[0]}（狼人自己刀自己）。`, `Night ${e.day}: the Witch saved a wolf, ${who(e.kill)[1]} (the wolves attacked their own).`));
-      if (e.guard != null && e.guard === e.kill) M.push(fact(`第 ${e.day} 晚守衛守中狼人目標 ${who(e.kill)[0]}。`, `Night ${e.day}: the Guard protected the wolves' target, ${who(e.kill)[1]}.`));
+      if (e.guard != null && e.guard === e.kill) M.push(tag('guard:' + e.day, fact(`第 ${e.day} 晚守衛守中狼人目標 ${who(e.kill)[0]}。`, `Night ${e.day}: the Guard protected the wolves' target, ${who(e.kill)[1]}.`)));
       if (e.kill != null && wolf(e.kill)) M.push(fact(`第 ${e.day} 晚狼人刀咗自己隊友 ${who(e.kill)[0]}。`, `Night ${e.day}: the wolves attacked their own teammate, ${who(e.kill)[1]}.`));
       const dead = (e.deaths || []).filter(d => d.cause === 'wolf' && GODS.includes(P(d.seat).role));
       for (const d of dead) {
@@ -977,7 +982,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
         if (cl) M.push(guess(`第 ${e.day} 晚狼人殺咗 ${who(d.seat)[0]}。`, `Night ${e.day}: the wolves took out ${who(d.seat)[1]}.`, `佢前一日公開咗自己係${RN[cl.role][0]}，狼人好可能係信咗先揀佢。`, `They had claimed ${RN[cl.role][1]} the day before, so the wolves most likely believed it.`));
       }
     }
-    for (const e of log.filter(x => x.t === 'shot')) M.push(wolf(e.target) ? fact(`獵人射中狼人 ${who(e.target)[0]}。`, `The Hunter shot a wolf, ${who(e.target)[1]}.`) : fact(`獵人射錯好人 ${who(e.target)[0]}。`, `The Hunter shot a good player, ${who(e.target)[1]}.`));
+    for (const e of log.filter(x => x.t === 'shot')) M.push(tag('shot:' + e.day, wolf(e.target) ? fact(`獵人射中狼人 ${who(e.target)[0]}。`, `The Hunter shot a wolf, ${who(e.target)[1]}.`) : fact(`獵人射錯好人 ${who(e.target)[0]}。`, `The Hunter shot a good player, ${who(e.target)[1]}.`)));
     // claims: who told the truth
     for (const c of claims) {
       const real = P(c.seat).role === c.role;
@@ -1003,9 +1008,9 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
         const r = sc.results.find(x => x.result === 'wolf');
         M.push(fact(`第 ${claimDay(sc)} 日真預言家 ${nm(seer.seat)[0]} 已經公開 ${nm(r.target)[0]} 係狼：嗰一刻真相已經擺喺枱面。`, `Day ${claimDay(sc)}: the real Seer ${nm(seer.seat)[1]} had already named ${nm(r.target)[1]} as a wolf. The truth was on the table from then.`));
       } else if (wolfFound && !sc && seer.out) {
-        M.push(fact(`預言家 ${nm(seer.seat)[0]} 第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼，但出局前冇（喺 iPad 上）公開。`, `The Seer ${nm(seer.seat)[1]} found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}, but went out before a claim was noted on the iPad.`));
+        M.push(tag('seerwolf:' + wolfFound.day, fact(`預言家 ${nm(seer.seat)[0]} 第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼，但出局前冇（喺 iPad 上）公開。`, `The Seer ${nm(seer.seat)[1]} found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}, but went out before a claim was noted on the iPad.`)));
       } else if (wolfFound && !sc) {
-        M.push(fact(`預言家第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼。`, `The Seer found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}.`));
+        M.push(tag('seerwolf:' + wolfFound.day, fact(`預言家第 ${wolfFound.day} 晚已經驗到 ${nm(wolfFound.target)[0]} 係狼。`, `The Seer found ${nm(wolfFound.target)[1]} was a wolf on night ${wolfFound.day}.`)));
       }
       if (seer.out && seer.out.cause === 'wolf' && seer.out.day === 1) M.push(fact('預言家第一晚就俾狼人殺咗。', 'The Seer was taken out by the wolves on night 1.'));
     }
@@ -1013,7 +1018,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     // wolves the table hardly voted for
     if (dayVotes.length >= 2) for (const p of G.players.filter(q => q.role === 'wolf')) {
       const n = votesOn[p.seat] || 0;
-      if (n <= 1) M.push(guess(n === 0 ? `${who(p.seat)[0]} 全場冇人投過佢。` : `${who(p.seat)[0]} 全場只得 1 票。`, n === 0 ? `${who(p.seat)[1]} got no votes all game.` : `${who(p.seat)[1]} got only 1 vote all game.`, `投咗 ${dayVotes.length} 次票，佢幾乎冇俾人懷疑過，可以傾下佢點樣扮得咁似好人。`, `Over ${dayVotes.length} votes they were hardly suspected: worth talking about how they passed as good.`));
+      if (n <= 1) M.push(tag('lowvote:' + p.seat, guess(n === 0 ? `${who(p.seat)[0]} 全場冇人投過佢。` : `${who(p.seat)[0]} 全場只得 1 票。`, n === 0 ? `${who(p.seat)[1]} got no votes all game.` : `${who(p.seat)[1]} got only 1 vote all game.`, `投咗 ${dayVotes.length} 次票，佢幾乎冇俾人懷疑過，可以傾下佢點樣扮得咁似好人。`, `Over ${dayVotes.length} votes they were hardly suspected: worth talking about how they passed as good.`)));
     }
     // potions never used
     const witch = G.players.find(p => p.role === 'witch');
@@ -1039,6 +1044,218 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
   const KLREVIEW = { review };
   if (typeof module !== 'undefined' && module.exports) module.exports = KLREVIEW; else root.KLREVIEW = KLREVIEW;
 })(typeof window !== 'undefined' ? window : this);
+
+</script>
+<script>
+// Game record sender, shared by the iPad games (same file in every game; do not edit per game).
+// It hands one finished game to the score Sheet. It never blocks or breaks play: every call is safe to make,
+// everything is wrapped, and nothing is awaited by the game. With no address set, it does nothing and shows nothing.
+//   GameLog.begin(game)      -> {id, t0}  keep this inside the saved game when a new game starts
+//   GameLog.record(...)      used by each game's own gameRecord() function to put a record together
+//   GameLog.talk(el, record, label)  draws the discussion list (turning point, best and costly moves, questions)
+//   GameLog.finish(record)   send (or, if the same game ended differently after an undo, correct) a finished game
+//   GameLog.drop(id)         "don't count this game": forget it here, and take it off the Sheet if already sent
+//   GameLog.toggle(el)       puts the on/off tick box in the setup screen
+//   GameLog.panel(el, id)    puts the status line and the "don't count" button in the results screen
+(function (root) {
+  'use strict';
+  // The address the Sheet's script gives after it is connected. It is public by nature, so it is not a secret:
+  // records from a device its owner has not ticked in the Sheet are held apart and never counted.
+  var URL_ = 'https://script.google.com/macros/s/AKfycbwB7atkeyUkrARbJBoNfRWgNO1QpB0NgLHnZbNuP7ItOFoa4LoygxkRvmRXvjwOzXYc/exec';
+  // Only the published games send. A trial page or a test on a computer shows nothing and sends nothing.
+  var LIVE = !!root.location && /(^|\.)github\.io$/.test(root.location.hostname || '');
+  var Q = 'gamelog-queue-v1', D = 'gamelog-done-v1', DEV = 'gamelog-device-v1', ON = 'gamelog-on-v1';
+  var MAXQ = 200, MAXDONE = 400, MAXBYTES = 18000, TIMEOUT = 25000, WAITS = [15, 60, 300, 1800];
+  var busy = false, fails = 0, timer = null, panels = [], cfg = { url: LIVE ? URL_ : '' };
+
+  function safe(f) { return function () { try { return f.apply(null, arguments); } catch (e) { try { console.warn('gamelog', e); } catch (x) {} } }; }
+  function get(k, d) { try { var v = JSON.parse(root.localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
+  function put(k, v) { try { root.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  function rnd(n) {
+    var a = new Uint8Array(n), s = '';
+    if (root.crypto && root.crypto.getRandomValues) root.crypto.getRandomValues(a); else for (var i = 0; i < n; i++) a[i] = Math.random() * 256;
+    for (i = 0; i < n; i++) s += (a[i] % 36).toString(36);
+    return s;
+  }
+  function device() { var d = get(DEV, ''); if (!/^[a-z0-9]{24}$/.test(d)) { d = rnd(24); put(DEV, d); } return d; }
+  function kind() {
+    var u = (root.navigator && root.navigator.userAgent) || '', t = (root.navigator && root.navigator.maxTouchPoints) || 0;
+    return /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && t > 1) ? 'iPad' : /Android/.test(u) ? 'Android' : /Macintosh/.test(u) ? 'Mac' : /Windows/.test(u) ? 'PC' : '其他';
+  }
+  function hash(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
+  function ready() { return /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(cfg.url) || (cfg.test && !!cfg.url); }
+  function isOn() { return get(ON, true) !== false; }
+  function queue() { var q = get(Q, []); return Array.isArray(q) ? q : []; }
+  function done() { var d = get(D, {}); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; }
+  function saveDone(d) {
+    var k = Object.keys(d); if (k.length > MAXDONE) { k.sort(function (a, b) { return (d[a].t || 0) - (d[b].t || 0); }).slice(0, k.length - MAXDONE).forEach(function (x) { delete d[x]; }); }
+    put(D, d);
+  }
+
+  function begin(game) { return { id: String(game || 'game').slice(0, 24) + '-' + Date.now().toString(36) + '-' + rnd(8), t0: Date.now() }; }
+
+  // Names a game fills in by itself ("玩家1", a colour, a seat number) are nobody: send them blank.
+  function person(v) { v = String(v == null ? '' : v).trim(); return !v || /^(玩家|player|電腦|computer|cpu|p)\s*[\d一二三四五六七八九十]*$/i.test(v) || /^\d+\s*號?$/.test(v) || /^(紅|藍|綠|黃|紫|白|橙|黑|red|blue|green|yellow|purple|white|orange|black)色?$/i.test(v) ? '' : v.slice(0, 20); }
+  function record(game, gl, o) {
+    gl = gl || {};
+    // at most: 2 turning points, one best and one costly move a person, 3 questions
+    var left = { turn: 2, best: 8, cost: 8, ask: 3 }, talk = (o.talk || []).filter(function (x) { return x && x.t && left[x.k]-- > 0; });
+    if (talk.length > 18) { var keep = talk.filter(function (x) { return x.k === 'turn' || x.k === 'ask'; }), mv = talk.filter(function (x) { return x.k === 'best' || x.k === 'cost'; }).slice(0, 13); talk = keep.filter(function (x) { return x.k === 'turn'; }).concat(mv, keep.filter(function (x) { return x.k === 'ask'; })); }
+    return { gid: gl.id || '', game: game, t0: gl.t0 || 0, win: o.win, opt: String(o.opt || '').trim(), part: o.part ? 1 : 0, g: o.g || {},
+      players: o.players.map(function (p) { return { name: p.kind === 'human' ? person(p.name) : '', kind: p.kind, place: p.place, role: p.role, m: p.m || {} }; }),
+      talk: talk.map(function (x) { var y = { k: x.k, t: String(x.t).slice(0, 160) }; if (x.g) { y.g = 1; y.w = String(x.w || '').slice(0, 100); } return y; }) };
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  // The discussion list for the results screen. Works with no internet and with recording off. label(i) gives seat i's name as the game shows it.
+  function talk(el, rec, label) {
+    if (!el) return; if (!rec || !rec.talk || !rec.talk.length) { el.innerHTML = ''; return; }
+    var fill = function (t) { return esc(t).replace(/\{(\d+)\}/g, function (m, i) { return '<b>' + esc(label ? label(+i) : (rec.players[i] || {}).name || '玩家' + (+i + 1)) + '</b>'; }); };
+    var H = { turn: '轉捩點', best: '最好嗰步', cost: '最蝕嗰步', ask: '傾下' };
+    el.innerHTML = '<div style="' + CSS + '"><h3 style="margin:6px 0">💬 俾大家傾</h3>' + ['turn', 'best', 'cost', 'ask'].map(function (k) {
+      var L = rec.talk.filter(function (x) { return x.k === k; }); if (!L.length) return '';
+      return '<div style="margin:6px 0"><b>' + H[k] + '</b><ul style="margin:2px 0;padding-left:20px">' + L.map(function (x) { return '<li>' + (x.g ? '（推測）' : '') + fill(x.t) + (x.g && x.w ? '<br><small>原因：' + fill(x.w) + '</small>' : '') + '</li>'; }).join('') + '</ul></div>';
+    }).join('') + '</div>';
+  }
+
+  function finish(rec) {
+    if (!ready() || !rec || !rec.gid || !isOn()) return;
+    var d = done(), old = d[rec.gid];
+    if (old && old.st === 'dropped') return;                    // the players chose not to count this one
+    if (!(rec.players || []).some(function (p) { return p && p.kind === 'human'; })) return; // computers only
+    rec = JSON.parse(JSON.stringify(rec)); rec.v = 1;
+    if (!rec.end) rec.end = old && old.end ? old.end : Date.now();
+    var body = Object.assign({}, rec); delete body.end; delete body.rev;
+    var h = hash(JSON.stringify(body));
+    if (old && old.h === h) return;                             // same game, same result: already queued or sent
+    rec.rev = old ? (old.rev || 1) + 1 : 1; rec.dev = device(); rec.kind = kind();
+    if (JSON.stringify(rec).length > MAXBYTES) return;
+    var q = queue().filter(function (x) { return x.gid !== rec.gid; });
+    q.push(rec); while (q.length > MAXQ) q.shift();
+    if (!put(Q, q)) return;                                     // no storage left: skip rather than disturb the game
+    d[rec.gid] = { h: h, rev: rec.rev, st: 'wait', t: Date.now(), end: rec.end }; saveDone(d);
+    paint(); later(0);
+  }
+
+  function drop(id) {
+    if (!id) return;
+    var d = done(), old = d[id], sent = old && old.st !== 'wait', inQ = queue().filter(function (x) { return x.gid === id; })[0];
+    var q = queue().filter(function (x) { return x.gid !== id; });
+    // it may have reached the Sheet (sent, or a send is under way right now): ask the Sheet to leave it out too
+    if (old && old.st !== 'dropped' && (sent || (inQ && inQ.tried) || old.rev > 1)) q.push({ v: 1, act: 'void', gid: id, dev: device(), rev: (old.rev || 1) + 1 });
+    put(Q, q);
+    d[id] = { st: 'dropped', t: Date.now(), rev: (old && old.rev || 0) + 1 }; saveDone(d);
+    paint(); later(0);
+  }
+
+  function later(sec) { if (timer) root.clearTimeout(timer); timer = root.setTimeout(safe(flush), sec * 1000 + 50); }
+  function settle(item, st, tips) { // take exactly this version off the queue; a newer one made meanwhile stays
+    put(Q, queue().filter(function (x) { return !(x.gid === item.gid && x.rev === item.rev && (x.act || '') === (item.act || '')); }));
+    var d = done(), o = d[item.gid]; if (o && o.st !== 'dropped' && o.rev === item.rev) {
+      o.st = st;
+      if (Array.isArray(tips) && tips.length) { for (var k in d) delete d[k].tips; o.tips = tips.slice(0, 10).map(function (x) { return String(x).slice(0, 200); }); } // only the latest game keeps them on the device
+      saveDone(d);
+    }
+  }
+  function flush() {
+    if (busy || !ready() || !root.fetch) return;
+    var q = queue(); if (!q.length) return;
+    if (root.navigator && root.navigator.onLine === false) return; // the 'online' event starts it again
+    var item = q[0]; if (!item || !item.gid) { q.shift(); put(Q, q); return later(0); }
+    if (!item.tried) { item.tried = 1; put(Q, q); }
+    busy = true;
+    var ctl = root.AbortController ? new root.AbortController() : null, to = root.setTimeout(function () { try { ctl && ctl.abort(); } catch (e) {} }, TIMEOUT);
+    var send = Object.assign({}, item); delete send.tried;
+    var end = function (ok, retry) {
+      root.clearTimeout(to); busy = false;
+      if (ok) { fails = 0; if (queue().length) later(0); }
+      else if (retry) { later(WAITS[Math.min(fails, WAITS.length - 1)]); fails++; }
+      paint();
+    };
+    // text/plain keeps this a simple request, which is what a Google script can answer
+    root.fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(send), redirect: 'follow', credentials: 'omit', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.json(); })
+      .then(safe(function (a) {
+        if (a && a.ok) { settle(item, a.st === 'pending' ? 'pending' : 'sent', a.tips); end(true); }
+        else if (a && a.drop) { settle(item, 'refused'); end(true); }  // the Sheet will never take it: stop trying
+        else end(false, true);
+      }))
+      .catch(function () { end(false, true); });
+  }
+
+  // ---------- small bits of screen ----------
+  var CSS = 'font:inherit;font-size:15px;line-height:1.45;margin:10px 0;text-align:left';
+  function toggle(el) {
+    if (!el || !ready()) return;
+    el.innerHTML = '<label style="' + CSS + ';display:flex;gap:8px;align-items:center"><input type="checkbox" style="width:22px;height:22px"><span>📊 記錄賽果同玩家數據 <small>Record results</small></span></label>';
+    var c = el.querySelector('input'); c.checked = isOn(); c.onchange = safe(function () { put(ON, c.checked); });
+  }
+  var TXT = { wait: '📊 呢局會記錄，等有網絡就自動送出', sent: '📊 呢局已經記錄', pending: '📊 呢局已經送出，等 Sheet 主人喺「裝置」頁剔呢部機', refused: '📊 呢局記錄唔到', dropped: '呢局唔會計入記錄' };
+  function draw(p) {
+    var o = done()[p.id]; if (!o) { p.el.innerHTML = ''; return; }
+    p.el.innerHTML = '<div style="' + CSS + ';display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>' + (TXT[o.st] || '') + '</span>' + (o.st === 'dropped' || o.st === 'refused' ? '' : '<button type="button" style="font:inherit;font-size:15px;padding:6px 14px">唔好計呢局</button>') + '</div>' +
+      (o.tips && o.st === 'sent' ? '<div style="' + CSS + '"><b>同平時比</b><ul style="margin:2px 0;padding-left:20px">' + o.tips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>' : '');
+    var b = p.el.querySelector('button'); if (b) b.onclick = safe(function (e) { if (e && e.stopPropagation) e.stopPropagation(); drop(p.id); });
+  }
+  function panel(el, id) { if (!el) return; panels = panels.filter(function (p) { return p.el !== el; }); el.innerHTML = ''; if (!ready() || !id) return; panels.push({ el: el, id: id }); draw(panels[panels.length - 1]); }
+  function paint() { panels.forEach(safe(draw)); }
+
+  root.GameLog = {
+    record: record, talk: safe(talk),
+    begin: function (g) { try { return begin(g); } catch (e) { return { id: '', t0: 0 }; } },
+    finish: safe(finish), drop: safe(drop), toggle: safe(toggle), panel: safe(panel), flush: safe(flush),
+    status: function (id) { try { var o = done()[id]; return o ? o.st : ''; } catch (e) { return ''; } },
+    pending: function () { return queue().length; }, ready: ready,
+    _test: function (url) { cfg.url = url; cfg.test = true; }, _busy: function () { return busy; }
+  };
+  if (root.addEventListener) {
+    root.addEventListener('online', safe(function () { fails = 0; later(1); }));
+    root.addEventListener('pageshow', safe(function () { later(3); }));
+    if (root.document) root.document.addEventListener('visibilitychange', safe(function () { if (!root.document.hidden) later(2); }));
+  }
+  later(4);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+// 狼人殺: turns a finished game into one record. Seat n is player n-1. People's own votes are not known, only totals.
+function gameRecord(G, gl) {
+  var RN = { wolf: '狼人', villager: '村民', seer: '預言家', witch: '女巫', guard: '守衛', hunter: '獵人' };
+  var P = G.players, T = [], S = function (s) { return '{' + (s - 1) + '}'; }, wolf = function (s) { return P[s - 1].role === 'wolf'; }, R = function (s) { return S(s) + '（' + RN[P[s - 1].role] + '）'; };
+  var n = P.map(function () { return { vr: 0, vc: 0, hit: 0, bad: 0, best: null, cost: null }; });
+  var alive = P.map(function () { return true; }), lastWolf = null, lastGood = null, votedGood = [], seat = function (r) { var x = P.filter(function (p) { return p.role === r; })[0]; return x ? x.seat : 0; };
+  var out = function (s, how, day) { alive[s - 1] = false; var g = 0, w = 0; alive.forEach(function (a, i) { if (a) { if (P[i].role === 'wolf') w++; else g++; } }); var e = { s: s, how: how, day: day, g: g, w: w }; if (wolf(s)) lastWolf = e; else if (how !== '夜晚') { lastGood = e; if (how === '投票') votedGood.push(e); } };
+  var set = function (s, k, v) { if (s && !n[s - 1][k]) n[s - 1][k] = v; };
+  (G.log || []).forEach(function (e, i, L) {
+    if (e.t === 'nightResult') {
+      (e.deaths || []).forEach(function (d) { out(d.seat, '夜晚', e.day); });
+      if (e.poison != null) { var wi = seat('witch'); if (wi) { if (wolf(e.poison)) { n[wi - 1].hit++; set(wi, 'best', '第 ' + e.day + ' 晚，' + S(wi) + '（女巫）毒中狼人 ' + S(e.poison)); } else { n[wi - 1].bad++; set(wi, 'cost', '第 ' + e.day + ' 晚，' + S(wi) + '（女巫）毒錯 ' + R(e.poison)); } } }
+      if (e.guard != null) { var gu = seat('guard'); if (gu && e.guard === e.kill) { n[gu - 1].hit++; set(gu, 'best', '第 ' + e.day + ' 晚，' + S(gu) + '（守衛）守中狼人目標 ' + S(e.kill)); } }
+      if (e.check != null && e.result === 'wolf') { var se = seat('seer'); set(se, 'best', '第 ' + e.day + ' 晚，' + S(se) + '（預言家）驗中狼人 ' + S(e.check)); }
+    } else if (e.t === 'vote') {
+      var next = L[i + 1], gone = next && next.t === 'out' && next.cause === 'vote' ? next.seat : 0;
+      var tot = 0, k; for (k in e.tally) tot += e.tally[k];
+      (e.candidates || []).forEach(function (s) { n[s - 1].vr += e.tally[s] || 0; n[s - 1].vc += tot; });
+      for (k in e.tally) if (wolf(+k) && +k !== gone && tot >= 3 && e.tally[k] * 3 >= tot) set(+k, 'best', '第 ' + e.day + ' 日，' + S(+k) + '（狼人）得 ' + e.tally[k] + ' 票都冇出局');
+    } else if (e.t === 'out') out(e.seat, e.cause === 'vote' ? '投票' : '自爆', e.day);
+    else if (e.t === 'shot') { if (wolf(e.target)) { n[e.by - 1].hit++; set(e.by, 'best', '第 ' + e.day + ' 日，' + S(e.by) + '（獵人）射中狼人 ' + S(e.target)); } else { n[e.by - 1].bad++; set(e.by, 'cost', '第 ' + e.day + ' 日，' + S(e.by) + '（獵人）射錯 ' + R(e.target)); } out(e.target, '開槍', e.day); }
+  });
+  if (G.winner === 'good' && lastWolf) T.push({ k: 'turn', t: '第 ' + lastWolf.day + (lastWolf.how === '夜晚' ? ' 晚' : ' 日' + lastWolf.how) + '，最後一隻狼 ' + S(lastWolf.s) + ' 出局' });
+  if (G.winner === 'wolf' && lastGood) T.push({ k: 'turn', t: '第 ' + lastGood.day + ' 日' + lastGood.how + '，好人 ' + R(lastGood.s) + ' 出局，之後得返 ' + lastGood.g + ' 個好人對 ' + lastGood.w + ' 隻狼' });
+  P.forEach(function (p, i) { if (p.bot) return; if (n[i].best) T.push({ k: 'best', p: i, t: n[i].best }); if (n[i].cost) T.push({ k: 'cost', p: i, t: n[i].cost }); });
+  var f = (G.seerLog || []).filter(function (x) { return x.result === 'wolf'; })[0], sr = seat('seer');
+  if (f && sr && G.winner === 'wolf') T.push({ k: 'ask', t: '第 ' + f.day + ' 晚預言家 ' + S(sr) + ' 已經驗到 ' + S(f.target) + ' 係狼。佢有冇講？大家點解信／唔信？' });
+  if (votedGood.length) T.push({ k: 'ask', t: '第 ' + votedGood[0].day + ' 日點解大家會投走好人 ' + R(votedGood[0].s) + '？邊句說話令人懷疑佢？' });
+  var rounds = (G.log || []).filter(function (e) { return e.t === 'vote'; }).length;
+  P.filter(function (p) { return p.role === 'wolf' && rounds >= 2 && n[p.seat - 1].vr <= 1; }).slice(0, 1).forEach(function (p) { T.push({ k: 'ask', t: '投咗 ' + rounds + ' 次票，狼人 ' + S(p.seat) + ' 總共得 ' + n[p.seat - 1].vr + ' 票。佢做咗啲咩令大家冇懷疑？' }); });
+  if (!T.some(function (x) { return x.k === 'ask'; })) T.push({ k: 'ask', t: '邊一刻開始，你心入面已經有答案？當時有冇講出嚟？' });
+  return GameLog.record('killer', gl, {
+    win: G.winner === 'wolf' ? 'bad' : 'good', opt: G.mode === 'host' ? '真人主持' : 'App 主持', g: { days: G.day },
+    players: P.map(function (p, i) {
+      var cl = (G.claims || []).filter(function (c) { return c.seat === p.seat; });
+      return { name: p.bot ? '' : p.name, kind: p.bot ? (p.bot === 2 ? 'hard' : 'easy') : 'human', role: p.role, m: { alive: p.alive ? 1 : 0, outday: p.out ? p.out.day : 0, vr: n[i].vr, vc: n[i].vc, hit: n[i].hit, bad: n[i].bad, claim: cl.length, fake: cl.filter(function (c) { return c.role !== p.role; }).length } };
+    }), talk: T
+  });
+}
 
 </script>
 <script>
@@ -1079,6 +1296,8 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     if (!G.claims) G.claims = [];
     if (!G.talk) G.talk = [];
     if (!G.seerLog) G.seerLog = [];
+    // a game started on the old version and still running gets a record id now; a finished one stays unrecorded
+    if (!G.gl && G.phase !== 'end' && window.GameLog) G.gl = GameLog.begin('killer');
   }
   const save = () => { try { if (G) localStorage.setItem(SAVE, JSON.stringify(G)); } catch (e) {} };
 
@@ -1368,8 +1587,10 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
         ${prefs.mode === 'app' && prefs.style === 'centre' && prefs.voice === 'off' ? `<p class="warn">${bi('iPad 放中間要開聲，開始時會用廣東話。', 'Eyes-closed nights need sound: Cantonese will be used.')}</p>` : ''}</div>
       <details class="panel"><summary>${bi('家規', 'House rules')}</summary>${ruleRows}
         <div class="row" style="margin-top:8px"><button data-a="rulesreset">${bi('用返標準家規', 'Standard rules')}</button></div></details>
+      <div id="glToggle"></div>
       <div class="row"><button data-a="rules">${bi('📖 玩法', 'How to play')}</button><button class="primary big" data-a="start" ${bad ? 'disabled' : ''}>${bi('開始派身份', 'Deal the roles')}</button></div>
     </div>`;
+    if (window.GameLog) GameLog.toggle(main.querySelector('#glToggle'));
   }
   function voiceSeg() {
     return [['yue', '廣東話', 'Cantonese'], ['en', 'English', 'English'], ['both', '兩種都講', 'Both'], ['off', '關', 'Off']]
@@ -1381,6 +1602,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
     const nb = Math.min(prefs.bots, n - 1), nh = n - nb;
     const names = []; for (let i = 0; i < n; i++) names.push(i < nh ? (prefs.names[i] || '').trim() : '電腦' + (i - nh + 1));
     G = KL.newGame({ n, counts: prefs.custom[n] || null, rules: effRules(), names, mode: prefs.mode, style: prefs.style, seed: (Math.random() * 2 ** 31) | 0, bots: { count: nb, level: prefs.botLevel } });
+    G.gl = window.GameLog ? GameLog.begin('killer') : null;
     U = { dealStage: 'hand' }; flow++; stopTimer(); stopVoice(); save();
     say(['welcome', 'deal_start']).then(() => { if (G.phase === 'deal' && U.dealStage === 'hand' && G.dealIdx === 0) say([{ g: 'pass_to', s: G.dealList[0] }]); });
     render();
@@ -1904,25 +2126,76 @@ if (typeof module !== 'undefined' && module.exports) module.exports = { KL_LINES
   }
   function renderEnd() {
     const w = G.winner;
+    // the play record: the short discussion list always shows; sending happens only once the Sheet is connected and recording is on
+    let rec = null;
+    if (window.GameLog && typeof gameRecord === 'function') { try { rec = gameRecord(G, G.gl); } catch (e) { console.warn(e); rec = null; } }
     setTheme(w === 'wolf' ? 'night' : 'day'); setPhase('完場', 'Game over');
     if (!U.endSaid) { U.endSaid = true; stopTimer(); beep(660, .3); say([w === 'wolf' ? 'wolf_win' : 'good_win', 'reveal_all', 'thanks']); }
     main.innerHTML = `<div class="wrap center"><div class="moonbig">${w === 'wolf' ? '🐺' : '🌞'}</div>
       <div class="banner ${w}">${w === 'wolf' ? bi('狼人勝利！', 'The wolves win!') : bi('好人勝利！', 'The good side wins!')}</div>
       <div class="reveal">${G.players.map(p => `<div class="${p.alive ? '' : 'out'}"><span class="ic">${ROLE[p.role].ic}</span><span><b>${seatName(p.seat)}</b><br>${ROLE[p.role].zh} <small class="en">${ROLE[p.role].en}</small>${p.alive ? '' : `<br><small class="muted">${CAUSE[p.out.cause] ? CAUSE[p.out.cause][0] : ''}</small>`}</span></div>`).join('')}</div>
-      ${reviewHTML()}
+      <div id="glTalk" class="panel" style="width:100%"></div><div id="glPanel" style="width:100%"></div>
+      ${reviewHTML(rec ? talkKeys(rec) : null)}
       <div class="row"><button data-a="tosetup">${bi('新設定', 'New setup')}</button><button class="primary big" data-a="again">${bi('同一班人再玩', 'Play again')}</button></div></div>`;
+    afterEnd(rec);
+  }
+  function afterEnd(rec) {
+    if (!rec || !window.GameLog) return;
+    save();
+    if (G.gl && G.gl.id && !/demo/.test(location.hash)) GameLog.finish(rec);
+    GameLog.talk(main.querySelector('#glTalk'), rec, i => { const p = G.players[i]; return p ? (i + 1) + '號' + (p.name ? ' ' + (p.bot ? '🤖' : '') + p.name : '') : ''; });
+    GameLog.panel(main.querySelector('#glPanel'), G.gl && G.gl.id);
+  }
+  // Which review moments the discussion list already shows. Mirrors the choices in the shared killer adapter
+  // (first best and first costly move per person, the questions, then the same limits), so nothing is read twice.
+  function talkKeys(rec) {
+    const P = G.players, wolf = s => !!(P[s - 1] && P[s - 1].role === 'wolf'), seat = r => { const x = P.find(p => p.role === r); return x ? x.seat : 0; };
+    const best = {}, cost = {}, set = (o, s, k) => { if (s && !(s in o)) o[s] = k; };
+    let lastWolf = null, lastGood = null; const votedGood = [], vr = P.map(() => 0);
+    const out = (s, how, day) => { const e = { s, how, day }; if (wolf(s)) lastWolf = e; else if (how !== 'night') { lastGood = e; if (how === 'vote') votedGood.push(e); } };
+    const L = G.log || [];
+    L.forEach((e, i) => {
+      if (e.t === 'nightResult') {
+        (e.deaths || []).forEach(d => out(d.seat, 'night', e.day));
+        if (e.poison != null) { const wi = seat('witch'); if (wi) set(wolf(e.poison) ? best : cost, wi, 'poison:' + e.day); }
+        if (e.guard != null) { const gu = seat('guard'); if (gu && e.guard === e.kill) set(best, gu, 'guard:' + e.day); }
+        if (e.check != null && e.result === 'wolf') set(best, seat('seer'), 'seerwolf:' + e.day);
+      } else if (e.t === 'vote') {
+        const nx = L[i + 1], gone = nx && nx.t === 'out' && nx.cause === 'vote' ? nx.seat : 0;
+        let tot = 0; for (const k in e.tally) tot += e.tally[k];
+        (e.candidates || []).forEach(s => { vr[s - 1] += e.tally[s] || 0; });
+        for (const k in e.tally) if (wolf(+k) && +k !== gone && tot >= 3 && e.tally[k] * 3 >= tot) set(best, +k, 'wolfvote:' + e.day + ':' + k);
+      } else if (e.t === 'out') out(e.seat, e.cause === 'vote' ? 'vote' : 'explode', e.day);
+      else if (e.t === 'shot') { set(wolf(e.target) ? best : cost, e.by, 'shot:' + e.day); out(e.target, 'shot', e.day); }
+    });
+    const T = [];
+    if ((G.winner === 'good' && lastWolf) || (G.winner === 'wolf' && lastGood)) T.push({ k: 'turn' });
+    P.forEach(p => { if (p.bot) return; if (best[p.seat]) T.push({ k: 'best', key: best[p.seat] }); if (cost[p.seat]) T.push({ k: 'cost', key: cost[p.seat] }); });
+    const f = (G.seerLog || []).find(x => x.result === 'wolf');
+    if (f && seat('seer') && G.winner === 'wolf') T.push({ k: 'ask', key: 'seerwolf:' + f.day });
+    if (votedGood.length) T.push({ k: 'ask', key: 'votegood:' + votedGood[0].day });
+    const rounds = L.filter(e => e.t === 'vote').length;
+    P.filter(p => p.role === 'wolf' && rounds >= 2 && vr[p.seat - 1] <= 1).slice(0, 1).forEach(p => T.push({ k: 'ask', key: 'lowvote:' + p.seat }));
+    if (!T.some(x => x.k === 'ask')) T.push({ k: 'ask' });
+    const left = { turn: 2, best: 8, cost: 8, ask: 3 };
+    let kept = T.filter(x => left[x.k]-- > 0);
+    if (kept.length > 18) { const mv = kept.filter(x => x.k === 'best' || x.k === 'cost').slice(0, 13); kept = kept.filter(x => x.k === 'turn').concat(mv, kept.filter(x => x.k === 'ask')); }
+    // the list really shown must line up with this mirror; if it does not, hide nothing
+    if (!rec.talk || kept.length !== rec.talk.length || kept.some((x, i) => x.k !== rec.talk[i].k)) { window.__talkMismatch = (window.__talkMismatch || 0) + 1; return null; }
+    return new Set(kept.map(x => x.key).filter(Boolean));
   }
 
   // ---------- after-game review ----------
-  function reviewHTML() {
+  function reviewHTML(hide) {
     let R;
-    try { R = KLREVIEW.review(G); } catch (e) { console.error(e); return `<details class="panel"><summary>${bi('📜 每晚發生咩事', 'What happened')}</summary><ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol></details>`; }
+    let moved = 0;
+    try { R = KLREVIEW.review(G); if (hide) { const n0 = R.moments.length; R.moments = R.moments.filter(x => !(x.key && hide.has(x.key))); moved = n0 - R.moments.length; } } catch (e) { console.error(e); return `<details class="panel"><summary>${bi('📜 每晚發生咩事', 'What happened')}</summary><ol class="log">${logLines().map(l => `<li>${l}</li>`).join('')}</ol></details>`; }
     const item = x => `<li class="${x.kind}"><span class="tag">${x.kind === 'fact' ? '✔ 事實' : '💭 推測'}</span> ${esc(x.zh)}${x.whyZh ? `<br><small>原因：${esc(x.whyZh)}</small>` : ''}<br><span class="muted">${esc(x.en)}${x.whyEn ? ' Why: ' + esc(x.whyEn) : ''}</span></li>`;
     const players = R.players.map(p => `<tr class="${p.team}"><td><b>${esc(p.name[0])}</b>${p.bot ? ' 🤖' : ''}</td><td>${ROLE[Object.keys(ROLE).find(k => ROLE[k].zh === p.role[0])].ic} ${p.role[0]}</td><td>${p.fate[0]}</td><td>${p.votes}</td><td>${p.claims.map(c => c[0]).join('、') || '—'}</td></tr>`).join('');
     return `<div class="panel review" style="width:100%;text-align:left">
       <h2>${bi('📊 回顧：俾大家傾下', 'Review: talk it over')}</h2>
       <p class="muted">${bi('「✔ 事實」係遊戲記低嘅嘢；「💭 推測」係根據記錄估嘅，有寫原因。', '"Fact" is straight from the record; "guess" is worked out from it, with the reason.')}</p>
-      <h3>${bi('關鍵時刻', 'Key moments')}</h3>${R.moments.length ? `<ul class="rv">${R.moments.map(item).join('')}</ul>` : `<p class="muted">${bi('今局冇特別嘅關鍵時刻。', 'No standout moments this game.')}</p>`}
+      <h3>${bi('關鍵時刻', 'Key moments')}</h3>${R.moments.length ? `<ul class="rv">${R.moments.map(item).join('')}</ul>` : `<p class="muted">${moved ? bi('今局嘅關鍵時刻已經喺上面「💬 俾大家傾」。', 'This game\'s key moments are in the discussion list above.') : bi('今局冇特別嘅關鍵時刻。', 'No standout moments this game.')}</p>`}
       <h3>${bi('每位玩家', 'Each player')}</h3>
       <div style="overflow-x:auto"><table class="rvt"><tr><th>${bi('玩家', 'Player')}</th><th>${bi('身份', 'Role')}</th><th>${bi('結果', 'Fate')}</th><th>${bi('得票', 'Votes')}</th><th>${bi('聲稱', 'Claimed')}</th></tr>${players}</table></div>
       <details><summary>${bi('🕰️ 每晚每日時間線', 'Round by round')}</summary>${R.timeline.map(t => `<h4>${esc(t.zh)} <small class="en">${esc(t.en)}</small></h4><ul class="rv">${t.items.map(item).join('')}</ul>`).join('')}</details>
